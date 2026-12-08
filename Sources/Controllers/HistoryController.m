@@ -13,6 +13,7 @@
 #define HISTORY_LIMIT 20
 
 @interface HistoryController ()
+- (void)loadSavedSongsFromPath:(NSString *)historySaveStatePath;
 - (nullable NSArray<Song *> *)decodeSavedSongsFromData:(NSData *)data path:(NSString *)path;
 - (nullable NSArray<Song *> *)migrateLegacySongsFromData:(NSData *)data error:(NSError * __autoreleasing *)errorOut;
 - (void)rewriteSongsArray:(NSArray<Song *> *)songsArray toPath:(NSString *)path;
@@ -24,7 +25,11 @@
 
 - (void) loadSavedSongs {
   NSLogd(@"loading saved songs");
-  NSString *historySaveStatePath = [HMSAppDelegate stateDirectory:@"history.savestate"];
+  [self loadSavedSongsFromPath:[HMSAppDelegate stateDirectory:@"history.savestate"]];
+}
+
+/* Reads the saved songs and adds them after the ones played this time */
+- (void) loadSavedSongsFromPath:(NSString *)historySaveStatePath {
   if (historySaveStatePath == nil) return;
 
   reader = [FileReader readerForFile:historySaveStatePath completionHandler:^(NSData *data, NSError *err) {
