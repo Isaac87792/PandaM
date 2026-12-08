@@ -96,8 +96,10 @@ final class PlayerModel: NSObject, ObservableObject {
   @Published private(set) var isSearching = false
   /// Set by ⌘N; the expanded window's stations pane opens New station.
   @Published var newStationRequested = false
+  /// Recently played first unless a sort was chosen.
   @Published private(set) var sortOrder: SortOrder =
-    SortOrder(rawValue: UserDefaults.standard.integer(forKey: "sortStations")) ?? .nameAZ
+    (UserDefaults.standard.object(forKey: "sortStations") as? Int).flatMap(SortOrder.init(rawValue:))
+      ?? .recent
 
   private var started = false
   private var historySongs: [String: Song] = [:]

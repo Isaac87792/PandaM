@@ -230,8 +230,8 @@ private struct PlaybackSettings: View {
 // MARK: Notifications
 
 private struct NotificationSettings: View {
-  @AppStorage("pleaseGrowl") private var enabled = true
-  @AppStorage("pleaseGrowlNew") private var onNewSong = true
+  @AppStorage("pleaseGrowl") private var enabled = false
+  @AppStorage("pleaseGrowlNew") private var onNewSong = false
   @AppStorage("pleaseGrowlPlay") private var onPlayPause = false
 
   var body: some View {
@@ -241,7 +241,7 @@ private struct NotificationSettings: View {
         Toggle("When a new song starts", isOn: $onNewSong).disabled(!enabled)
         Toggle("When music is paused or resumed", isOn: $onPlayPause).disabled(!enabled)
       } footer: {
-        Text("Notifications include the album art. macOS can also turn them off in System Settings › Notifications.")
+        Text("Off by default. Notifications include the album art. macOS can also turn them off in System Settings › Notifications.")
           .font(.caption).foregroundStyle(.secondary)
       }
     }

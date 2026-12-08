@@ -294,13 +294,13 @@ static BOOL PMRunningUnitTests(void) {
   }
 
   NSDictionary *app_defaults = @{
-    PLEASE_GROWL:               @"1",
+    PLEASE_GROWL:               @"0",
     PLEASE_GROWL_PLAY:          @"0",
-    PLEASE_GROWL_NEW:           @"1",
+    PLEASE_GROWL_NEW:           @"0",
     ENABLED_PROXY:              @PROXY_SYSTEM,
     PROXY_AUDIO:                @"0",
     DESIRED_QUALITY:            @QUALITY_MED,
-    SORT_STATIONS:              @SORT_NAME_ASC,
+    SORT_STATIONS:              @SORT_RECENT,
     GROWL_TYPE:                 @GROWL_TYPE_OSX,
     MENU_BAR_ICON:              @YES
   };
