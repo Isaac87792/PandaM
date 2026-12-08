@@ -117,6 +117,8 @@ private struct StationsPane: View {
     }
     .padding(10)
     .sheet(isPresented: $creating) { NewStationSheet(model: model, isPresented: $creating) }
+    .onAppear { takeNewStationRequest() }
+    .onChange(of: model.newStationRequested) { _ in takeNewStationRequest() }
     .sheet(item: $renaming) { station in
       RenameSheet(name: $newName, original: station.name) { model.rename(stationID: station.id, to: $0) }
     }
@@ -130,6 +132,12 @@ private struct StationsPane: View {
     } message: {
       Text("The station and its likes and dislikes are removed from your Pandora account. This can't be undone.")
     }
+  }
+
+  private func takeNewStationRequest() {
+    guard model.newStationRequested else { return }
+    model.newStationRequested = false
+    creating = true
   }
 
   private var filtered: [PlayerModel.StationInfo] {

@@ -27,6 +27,11 @@ final class Snapshots: NSObject {
         render(view.environment(\.colorScheme, scheme), to: "\(dir)/\(name)-\(suffix).png")
       }
     }
+    // Last, the sign-in window's "Can't reach Pandora" state.
+    model.noteError("The network request timed out.")
+    NSApp.appearance = NSAppearance(named: .darkAqua)
+    render(SignInView(model: model, signIn: { _, _ in }, openNetworkSettings: {})
+      .environment(\.colorScheme, .dark), to: "\(dir)/signin-error-dark.png")
     return true
   }
 

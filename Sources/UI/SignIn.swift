@@ -32,7 +32,47 @@ struct SignInView: View {
     return nil
   }
 
+  private var unreachable: String? {
+    if case .error(let message) = model.status { return message }
+    return nil
+  }
+
   var body: some View {
+    Group {
+      if let message = unreachable {
+        unreachableView(message)
+      } else {
+        form
+      }
+    }
+    .padding(.horizontal, 26).padding(.top, 30).padding(.bottom, 20)
+    .frame(width: 340)
+  }
+
+  /// Mockup signin-v1, state 3: a saved sign-in can't get through.
+  private func unreachableView(_ message: String) -> some View {
+    VStack(spacing: 0) {
+      ProgressView().controlSize(.regular).padding(.top, 8).padding(.bottom, 14)
+      Text("Can't reach Pandora").font(.system(size: 16, weight: .semibold))
+      Text(message).font(.system(size: 12)).foregroundStyle(.secondary)
+        .multilineTextAlignment(.center).padding(.top, 4)
+      Text("PandaM keeps trying on its own.").font(.system(size: 11)).foregroundStyle(.tertiary)
+        .padding(.top, 4).padding(.bottom, 14)
+      Button { model.retry() } label: {
+        Text("Try again").fontWeight(.semibold).frame(maxWidth: .infinity)
+      }
+      .buttonStyle(.borderedProminent).controlSize(.large)
+      .keyboardShortcut(.defaultAction)
+      HStack {
+        Button("Network settings…", action: openNetworkSettings)
+        Spacer()
+        Button("Quit") { NSApp.terminate(nil) }
+      }
+      .buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(PM.accent).padding(.top, 12)
+    }
+  }
+
+  private var form: some View {
     VStack(spacing: 0) {
       RoundedRectangle(cornerRadius: 14, style: .continuous)
         .fill(LinearGradient(colors: [PM.accent, .purple], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -98,13 +138,12 @@ struct SignInView: View {
       .buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(PM.accent).padding(.top, 10)
     }
     .disabled(working)
-    .padding(.horizontal, 26).padding(.top, 30).padding(.bottom, 20)
-    .frame(width: 340)
     .onAppear { focus = email.isEmpty ? .email : .password }
     .onChange(of: model.status) { status in
       // A refusal or success ends the attempt.
       if case .signInNeeded = status { working = false; password = "" ; focus = .password }
       if status == .ready { working = false }
+      if case .error = status { working = false }
     }
   }
 
