@@ -116,8 +116,10 @@
 
 - (IBAction)proxySettingsChanged:(id)sender {
   BOOL proxyValid = NO;
-  NSString *proxyHost;
-  NSInteger proxyPort;
+  // Start empty so an unknown saved proxy type (old or damaged preference)
+  // fails validation cleanly instead of validating an uninitialized port.
+  NSString *proxyHost = nil;
+  NSInteger proxyPort = 0;
   NSInteger enabledProxy = PREF_KEY_INT(ENABLED_PROXY);
 
   switch (enabledProxy) {
@@ -131,6 +133,9 @@
     case PROXY_SOCKS:
       proxyHost = PREF_KEY_VALUE(PROXY_SOCKS_HOST);
       proxyPort = PREF_KEY_INT(PROXY_SOCKS_PORT);
+      break;
+    default:
+      break;
   }
   if (!proxyValid) {
     proxyServerErrorMessage.hidden = YES;
