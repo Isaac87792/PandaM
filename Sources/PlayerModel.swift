@@ -413,6 +413,10 @@ final class PlayerModel: NSObject, ObservableObject {
       Track(id: "r\(i)", title: t.0, artist: t.1, album: "", rating: t.2,
             titleURL: nil, artistURL: nil, albumURL: nil, artURL: nil)
     }
+    artwork = NSImage(size: NSSize(width: 600, height: 600), flipped: false) { rect in
+      NSGradient(colors: [.systemRed, .systemPurple])?.draw(in: rect, angle: 45)
+      return true
+    }
     isPlaying = true
     isSignedIn = true
     elapsed = 84

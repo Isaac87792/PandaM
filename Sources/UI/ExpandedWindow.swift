@@ -222,11 +222,6 @@ private struct NowPlayingPane: View {
 
   var body: some View {
     ZStack {
-      // The artwork, blurred, tints the background.
-      if let art = model.artwork {
-        Image(nsImage: art).resizable().aspectRatio(contentMode: .fill)
-          .blur(radius: 60).opacity(0.35).clipped()
-      }
       GeometryReader { geo in
         let side = max(140, min(geo.size.width - 80, geo.size.height - 250, 340))
         VStack(spacing: 14) {
@@ -265,6 +260,17 @@ private struct NowPlayingPane: View {
         .frame(width: geo.size.width, height: geo.size.height)
       }
     }
+    // The artwork, blurred, tints the background. As a background it takes
+    // the pane's size and can never widen it.
+    .background {
+      if let art = model.artwork {
+        Color.clear.overlay(
+          Image(nsImage: art).resizable().aspectRatio(contentMode: .fill)
+            .blur(radius: 60).opacity(0.35))
+          .clipped()
+      }
+    }
+    .clipped()
   }
 
   @ViewBuilder private var chips: some View {

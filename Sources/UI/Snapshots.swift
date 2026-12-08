@@ -39,6 +39,8 @@ final class Snapshots: NSObject {
       ("signin", AnyView(SignInView(model: model, signIn: { _, _ in }, openNetworkSettings: {}))),
       ("expanded", AnyView(ExpandedPlayerView(model: model, compact: {}, openSettings: {})
         .frame(width: 980, height: 600))),
+      ("expanded-narrow", AnyView(ExpandedPlayerView(model: model, compact: {}, openSettings: {})
+        .frame(width: 790, height: 600))),
     ]
   }
 
