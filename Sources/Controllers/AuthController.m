@@ -6,7 +6,10 @@
 
 #define ROUGH_EMAIL_REGEX @"[^\\s@]+@[^\\s@]+\\.[^\\s@]+"
 
-@implementation AuthController
+@implementation AuthController {
+  NSString *_pendingUsername;
+  NSString *_pendingPassword;
+}
 
 - (id) init {
   self = [super init]; // Fix: Call super init
@@ -78,12 +81,22 @@
   [spinner stopAnimation:nil];
 
   PandaMAppDelegate *delegate = HMSAppDelegate;
-  if (![[username stringValue] isEqualToString:@""]) {
+  if (_pendingUsername.length > 0 && _pendingPassword.length > 0) {
+    [[self credentialStore] saveUsername:_pendingUsername password:_pendingPassword];
+  } else if (![[username stringValue] isEqualToString:@""]) {
     [[self credentialStore] saveUsername:[username stringValue] password:[password stringValue]];
   }
+  _pendingUsername = nil;
+  _pendingPassword = nil;
 
   [[delegate stations] show];
   [PlaybackController setPlayOnStart:YES];
+}
+
+- (void) authenticateWithUsername:(NSString *)user password:(NSString *)pass {
+  _pendingUsername = [user copy];
+  _pendingPassword = [pass copy];
+  [[self pandoraClient] authenticate:user password:pass request:nil];
 }
 
 /* Login button in sheet hit, should authenticate */
@@ -103,7 +116,7 @@
 - (void) show {
   [HMSAppDelegate setCurrentView:view];
   [PMPlayerModel.shared noteSignInNeeded:nil];
-  [HMSAppDelegate activate:nil];
+  [PMWindowManager.shared showSignIn];
   [username becomeFirstResponder];
   
   // Fix: Use extracted method instead of manually calling controlTextDidChange

@@ -34,6 +34,7 @@ final class Snapshots: NSObject {
     [
       ("menubar-panel", AnyView(MenuBarPanelView(model: model, openWindow: {}, openSettings: {}))),
       ("compact", AnyView(CompactPlayerView(model: model, hide: {}, expand: {}, openSettings: {}))),
+      ("signin", AnyView(SignInView(model: model, signIn: { _, _ in }, openNetworkSettings: {}))),
       ("expanded", AnyView(ExpandedPlayerView(model: model, compact: {}, openSettings: {})
         .frame(width: 980, height: 600))),
     ]

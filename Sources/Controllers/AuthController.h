@@ -34,6 +34,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, nullable) NSNotificationCenter *notificationCenter;
 
 - (IBAction) authenticate: (id)sender;
+/// Signs in with the given details (the SwiftUI sign-in window); on success
+/// they are saved to the keychain like the old form's.
+- (void) authenticateWithUsername:(NSString *)user password:(NSString *)pass;
 - (IBAction) logout: (id) sender;
 - (void) authenticationFailed:(NSNotification * _Nullable) notification
                         error:(NSString*)err;

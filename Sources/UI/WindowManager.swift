@@ -8,6 +8,7 @@
 //
 
 import AppKit
+import Combine
 import SwiftUI
 
 @objc(PMWindowManager)
@@ -24,6 +25,8 @@ final class WindowManager: NSObject, NSWindowDelegate {
   private var appDelegate: PandaMAppDelegate? { NSApp.delegate as? PandaMAppDelegate }
   private var compactWindow: NSWindow?
   private var expandedWindow: NSWindow?
+  private var signInWindow: NSWindow?
+  private var statusWatch: AnyCancellable?
 
   private var lastView: View {
     get { View(rawValue: UserDefaults.standard.string(forKey: Self.lastViewKey) ?? "") ?? .compact }
@@ -35,6 +38,13 @@ final class WindowManager: NSObject, NSWindowDelegate {
   /// Called once at launch, after the menu bar icon is set up.
   @objc func showLaunchWindow() {
     installMenuItems()
+    // When a sign-in succeeds, swap the sign-in window for the player.
+    statusWatch = PlayerModel.shared.$status.removeDuplicates().sink { [weak self] status in
+      guard status == .ready, let self, self.signInWindow?.isVisible == true else { return }
+      self.signInWindow?.orderOut(nil)
+      self.show(self.lastView)
+    }
+    if case .signInNeeded = PlayerModel.shared.status { return }
     // Menu-bar-only mode starts with no window; the icon brings one back.
     if UserDefaults.standard.bool(forKey: "statusBarIcon") { return }
     show(lastView)
@@ -43,7 +53,27 @@ final class WindowManager: NSObject, NSWindowDelegate {
   // MARK: Showing windows
 
   /// ⌘O, the menu bar panel's "Open window" and a click on the Dock icon.
-  @objc func showMainWindow() { show(lastView) }
+  @objc func showMainWindow() {
+    if case .signInNeeded = PlayerModel.shared.status { showSignIn(); return }
+    show(lastView)
+  }
+
+  /// No saved sign-in, Pandora refused it, or the user signed out.
+  @objc func showSignIn() {
+    compactWindow?.orderOut(nil)
+    expandedWindow?.orderOut(nil)
+    if signInWindow == nil {
+      let auth = appDelegate?.auth
+      let window = SignInWindow(rootView: SignInView(
+        model: PlayerModel.shared,
+        signIn: { user, pass in auth?.authenticate(withUsername: user, password: pass) },
+        openNetworkSettings: { [weak self] in self?.showSettings(section: "network") }))
+      window.delegate = self
+      signInWindow = window
+    }
+    NSApp.activate(ignoringOtherApps: true)
+    signInWindow?.makeKeyAndOrderFront(nil)
+  }
 
   @objc func toggleExpanded() { show(lastView == .compact ? .expanded : .compact) }
 
@@ -69,13 +99,17 @@ final class WindowManager: NSObject, NSWindowDelegate {
 
   /// Something needs the user's attention (an error): bring a window up.
   @objc func showAttention() {
-    if compactWindow?.isVisible == true || expandedWindow?.isVisible == true { return }
+    if compactWindow?.isVisible == true || expandedWindow?.isVisible == true
+        || signInWindow?.isVisible == true { return }
     show(lastView)
   }
 
-  @objc func showSettings() {
+  @objc func showSettings() { showSettings(section: nil) }
+
+  func showSettings(section: String?) {
     NSApp.activate(ignoringOtherApps: true)
     appDelegate?.preferences?.show(nil)
+    if section == "network" { appDelegate?.preferences?.showNetwork(nil) }
   }
 
   @objc func applyAlwaysOnTop() {

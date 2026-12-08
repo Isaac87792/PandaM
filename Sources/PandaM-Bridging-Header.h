@@ -18,3 +18,4 @@
 #import "Controllers/HistoryController.h"
 #import "Controllers/StationsController.h"
 #import "Controllers/PreferencesController.h"
+#import "Controllers/AuthController.h"
