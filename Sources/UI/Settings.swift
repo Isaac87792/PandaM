@@ -15,7 +15,7 @@ import SwiftUI
 
 enum SettingsSection: String, CaseIterable, Identifiable {
   case general = "General", account = "Account", playback = "Playback",
-       notifications = "Notifications", lastfm = "Last.fm", network = "Network"
+       notifications = "Notifications", network = "Network"
   var id: String { rawValue }
   var symbol: String {
     switch self {
@@ -23,7 +23,6 @@ enum SettingsSection: String, CaseIterable, Identifiable {
     case .account: return "person.crop.circle"
     case .playback: return "play.circle"
     case .notifications: return "bell.badge"
-    case .lastfm: return "dot.radiowaves.left.and.right"
     case .network: return "network"
     }
   }
@@ -56,7 +55,6 @@ struct SettingsView: View {
         case .account: AccountSettings(model: model)
         case .playback: PlaybackSettings()
         case .notifications: NotificationSettings()
-        case .lastfm: LastFMSettings()
         case .network: NetworkSettings()
         }
       }
@@ -244,27 +242,6 @@ private struct NotificationSettings: View {
         Toggle("When music is paused or resumed", isOn: $onPlayPause).disabled(!enabled)
       } footer: {
         Text("Notifications include the album art. macOS can also turn them off in System Settings › Notifications.")
-          .font(.caption).foregroundStyle(.secondary)
-      }
-    }
-  }
-}
-
-// MARK: Last.fm
-
-private struct LastFMSettings: View {
-  @AppStorage("pleaseScrobble") private var scrobble = false
-  @AppStorage("onlyScrobbleLiked") private var onlyLiked = false
-  @AppStorage("pleaseScrobbleLikes") private var sendLikes = false
-
-  var body: some View {
-    Form {
-      Section {
-        Toggle("Scrobble songs to Last.fm", isOn: $scrobble)
-        Toggle("Only songs I've liked", isOn: $onlyLiked).disabled(!scrobble)
-        Toggle("Send my likes to Last.fm as loved tracks", isOn: $sendLikes).disabled(!scrobble)
-      } footer: {
-        Text("Off by default. The first time a song is scrobbled, PandaM asks you to allow it on the Last.fm website.")
           .font(.caption).foregroundStyle(.secondary)
       }
     }

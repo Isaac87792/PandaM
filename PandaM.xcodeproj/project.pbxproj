@@ -68,9 +68,7 @@
 		A1B2C3D4E5F6071829304A02 /* PlayerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A01 /* PlayerModel.swift */; };
 		A1B2C3D4E5F6071829304A05 /* LegacyMigration.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A04 /* LegacyMigration.m */; };
 		FA85E72E13347A64005C96B8 /* PandaMAppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 256AC3D90F4B6AC300CF3369 /* PandaMAppDelegate.m */; };
-		FA94E6ED1368E5830063860C /* FMEngine.m in Sources */ = {isa = PBXBuildFile; fileRef = FA94E6E71368E5830063860C /* FMEngine.m */; };
 		FA94E6EF1368E5830063860C /* NSString+FMEngine.m in Sources */ = {isa = PBXBuildFile; fileRef = FA94E6EB1368E5830063860C /* NSString+FMEngine.m */; };
-		FA94E6F81368E62C0063860C /* Scrobbler.m in Sources */ = {isa = PBXBuildFile; fileRef = FA94E6F71368E62C0063860C /* Scrobbler.m */; };
 		FAAB28CF1336FB0300FC04C4 /* pandora.icns in Resources */ = {isa = PBXBuildFile; fileRef = FAAB28CE1336FB0300FC04C4 /* pandora.icns */; };
 		FACFACD615673690008A2140 /* StationController.m in Sources */ = {isa = PBXBuildFile; fileRef = FACFACD515673690008A2140 /* StationController.m */; };
 		FAD42FA4136790DE00E935CA /* dsa_pub.pem in Resources */ = {isa = PBXBuildFile; fileRef = FAD42FA3136790DE00E935CA /* dsa_pub.pem */; };
@@ -209,12 +207,8 @@
 		FA7BF0311331832E00E26ADA /* zzs.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = zzs.png; sourceTree = "<group>"; };
 		FA7FD1E313325F6600DF66EB /* volume_up.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = volume_up.png; sourceTree = "<group>"; };
 		FA85E6CD1333B257005C96B8 /* volume_down.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = volume_down.icns; sourceTree = "<group>"; };
-		FA94E6E61368E5830063860C /* FMEngine.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = FMEngine.h; sourceTree = "<group>"; };
-		FA94E6E71368E5830063860C /* FMEngine.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = FMEngine.m; sourceTree = "<group>"; };
 		FA94E6EA1368E5830063860C /* NSString+FMEngine.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "NSString+FMEngine.h"; sourceTree = "<group>"; };
 		FA94E6EB1368E5830063860C /* NSString+FMEngine.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = "NSString+FMEngine.m"; sourceTree = "<group>"; };
-		FA94E6F61368E62C0063860C /* Scrobbler.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Scrobbler.h; path = Integration/Scrobbler.h; sourceTree = "<group>"; };
-		FA94E6F71368E62C0063860C /* Scrobbler.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = Scrobbler.m; path = Integration/Scrobbler.m; sourceTree = "<group>"; };
 		FA99E25915E4B7EA005AB6E6 /* ASPlaylist.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ASPlaylist.h; sourceTree = "<group>"; };
 		FA99E25A15E4B7EA005AB6E6 /* ASPlaylist.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ASPlaylist.m; sourceTree = "<group>"; };
 		FAAB28CE1336FB0300FC04C4 /* pandora.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = pandora.icns; sourceTree = "<group>"; };
@@ -433,8 +427,6 @@
 			children = (
 				FA0E555F14784AF500C36794 /* AppleScript.h */,
 				FA0E556014784AF500C36794 /* AppleScript.m */,
-				FA94E6F61368E62C0063860C /* Scrobbler.h */,
-				FA94E6F71368E62C0063860C /* Scrobbler.m */,
 				FA1063BC132C6A8A00D6DE42 /* Keychain.h */,
 				FA1063BD132C6A8A00D6DE42 /* Keychain.m */,
 			);
@@ -493,8 +485,6 @@
 		FA94E6E31368E5830063860C /* FMEngine */ = {
 			isa = PBXGroup;
 			children = (
-				FA94E6E61368E5830063860C /* FMEngine.h */,
-				FA94E6E71368E5830063860C /* FMEngine.m */,
 				FA94E6EA1368E5830063860C /* NSString+FMEngine.h */,
 				FA94E6EB1368E5830063860C /* NSString+FMEngine.m */,
 			);
@@ -701,10 +691,8 @@
 				CC02A6E23FE8708311DB8CC6 /* MenuBarPanel.swift in Sources */,
 				C638DE92ACAE8B051B9958B3 /* Components.swift in Sources */,
 				A1B2C3D4E5F6071829304A05 /* LegacyMigration.m in Sources */,
-				FA94E6ED1368E5830063860C /* FMEngine.m in Sources */,
 				FA94E6EF1368E5830063860C /* NSString+FMEngine.m in Sources */,
 				44411DA7190166FB00EC4E05 /* PandoraDevice.m in Sources */,
-				FA94E6F81368E62C0063860C /* Scrobbler.m in Sources */,
 				FA2442BB136B18DC00E126D3 /* PreferencesController.m in Sources */,
 				44DFC8E018FDFCBC007422DC /* Notifications.m in Sources */,
 				BF8C778833A4F74100F8BAA1 /* SUUpdaterStub.m in Sources */,

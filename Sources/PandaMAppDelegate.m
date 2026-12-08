@@ -40,7 +40,7 @@
 @implementation PandaMAppDelegate
 
 @synthesize stations, auth, playback, pandora, history, station,
-             scrobbler, networkManager, preferences;
+             networkManager, preferences;
 
 - (id) init {
   if ((self = [super init])) {
@@ -192,9 +192,6 @@ static BOOL PMRunningUnitTests(void) {
 
 - (void) migrateDefaults:(NSUserDefaults*) defaults {
   NSDictionary *map = @{
-    @"pandam.please-scrobble":          PLEASE_SCROBBLE,
-    @"pandam.please-scrobble-likes":    PLEASE_SCROBBLE_LIKES,
-    @"pandam.only-scrobble-likes":      ONLY_SCROBBLE_LIKED,
     @"pandam.please-growl":             PLEASE_GROWL,
     @"pandam.please-growl-new":         PLEASE_GROWL_NEW,
     @"pandam.please-growl-play":        PLEASE_GROWL_PLAY,
@@ -297,8 +294,6 @@ static BOOL PMRunningUnitTests(void) {
   }
 
   NSDictionary *app_defaults = @{
-    PLEASE_SCROBBLE:            @"0",
-    ONLY_SCROBBLE_LIKED:        @"0",
     PLEASE_GROWL:               @"1",
     PLEASE_GROWL_PLAY:          @"0",
     PLEASE_GROWL_NEW:           @"1",

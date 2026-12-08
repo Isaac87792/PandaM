@@ -6,9 +6,6 @@
 
 /* The keys of the saved settings (written by the Settings window) */
 
-#define PLEASE_SCROBBLE            @"pleaseScrobble"
-#define PLEASE_SCROBBLE_LIKES      @"pleaseScrobbleLikes"
-#define ONLY_SCROBBLE_LIKED        @"onlyScrobbleLiked"
 #define PLEASE_GROWL               @"pleaseGrowl"
 #define PLEASE_GROWL_NEW           @"pleaseGrowlNew"
 #define PLEASE_GROWL_PLAY          @"pleaseGrowlPlay"

@@ -21,7 +21,7 @@
 - `Sources/Controllers/`: playback, authentication, stations, history, and preferences UI coordination.
 - `Sources/AudioStreamer/`: Core Audio streaming, playlists, buffering, retry behavior, and state notifications. Treat packet order and state-transition order as invariants.
 - `Sources/Pandora/`: Pandora protocol requests, authentication state, models, station modes, quality selection, and response parsing.
-- `Sources/Integration/`: Keychain, notifications, AppleScript, and scrobbling integrations.
+- `Sources/Integration/`: Keychain, notifications and AppleScript integrations.
 - `Sources/UI/` and `Sources/PlayerModel.swift`: the SwiftUI interface; it reads the core through notifications and calls controller methods.
 - `Resources/Base.lproj/MainMenu.xib`: main menu, the controller objects and their outlets, and the Edit Station window. UI wiring often spans this file, app delegate/controller headers, and implementations.
 - `Resources/ApolloGene-Info.plist`, `Resources/ApolloGene.sdef`, and `Hermes.entitlements`: product metadata, AppleScript surface, and capabilities.

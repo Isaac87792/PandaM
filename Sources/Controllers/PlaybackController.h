@@ -1,7 +1,6 @@
 #import <Cocoa/Cocoa.h>
 
 #import "Pandora/Station.h"
-#import "Integration/Scrobbler.h"
 
 @class Song;
 @class MPRemoteCommandCenter;
@@ -14,7 +13,6 @@
 
 @interface PlaybackController : NSObject <NSUserInterfaceValidations> {
   NSTimer *progressUpdateTimer;
-  BOOL scrobbleSent;
   NSString *lastImgSrc;
   NSData *lastImg;
   NSInteger volumeLevel;
