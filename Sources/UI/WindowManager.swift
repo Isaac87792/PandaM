@@ -161,7 +161,11 @@ final class WindowManager: NSObject, NSWindowDelegate {
       model: PlayerModel.shared,
       hide: { [weak self] in self?.hideToMenuBar() },
       expand: { [weak self] in self?.show(.expanded) },
-      openSettings: { [weak self] in self?.showSettings() }))
+      openSettings: { [weak self] in self?.showSettings() },
+      showStations: { [weak self] in
+        UserDefaults.standard.set(true, forKey: "pandam.showStationsPane")
+        self?.show(.expanded)
+      }))
     window.delegate = self
     compactWindow = window
     return window

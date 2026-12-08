@@ -16,6 +16,8 @@ struct CompactPlayerView: View {
   let hide: () -> Void
   let expand: () -> Void
   let openSettings: () -> Void
+  /// Opens the expanded window with the stations list showing.
+  var showStations: () -> Void = {}
 
   static let size = CGSize(width: 420, height: 116)
   private let artSide: CGFloat = 116
@@ -29,9 +31,16 @@ struct CompactPlayerView: View {
         Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
           .frame(maxWidth: .infinity, alignment: .leading)
           .help(title)
-        Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .help(subtitle)
+        // Artist, then the station: a menu to switch stations from here.
+        HStack(spacing: 4) {
+          if let artist = model.track?.artist, !artist.isEmpty {
+            Text(artist).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+              .help(artist)
+            Text("·").font(.system(size: 11)).foregroundStyle(.secondary)
+          }
+          stationMenu
+          Spacer(minLength: 0)
+        }
         statusOrProgress.padding(.top, 3)
         HStack(spacing: 2) {
           TransportControls(model: model, showTired: false, size: 26)
@@ -62,10 +71,41 @@ struct CompactPlayerView: View {
     model.track?.title ?? model.statusTitle
   }
 
-  private var subtitle: String {
-    let station = model.stations.first { $0.id == model.currentStationID }?.name
-    return [model.track?.artist, station].compactMap { $0 }.filter { !$0.isEmpty }
-      .joined(separator: " · ")
+  private var stationName: String? {
+    model.stations.first { $0.id == model.currentStationID }?.name
+  }
+
+  /// The station name, opening a list of your stations.
+  private var stationMenu: some View {
+    Menu {
+      ForEach(model.stations) { station in
+        Button {
+          model.play(stationID: station.id)
+        } label: {
+          if station.id == model.currentStationID {
+            Label(station.name, systemImage: "checkmark")
+          } else {
+            Text(station.name)
+          }
+        }
+      }
+      if !model.stations.isEmpty { Divider() }
+      Button("Show all stations…", action: showStations)
+    } label: {
+      HStack(spacing: 2) {
+        Text(stationName.map { $0.count > 32 ? $0.prefix(31) + "…" : $0 } ?? "Stations").lineLimit(1)
+        Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold))
+      }
+      .font(.system(size: 11))
+      .foregroundStyle(.secondary)
+      .contentShape(Rectangle())
+    }
+    .menuStyle(.button)
+    .buttonStyle(.plain)
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .layoutPriority(1)
+    .help("Switch station")
   }
 
   @ViewBuilder private var statusOrProgress: some View {
