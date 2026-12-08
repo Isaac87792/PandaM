@@ -1,13 +1,13 @@
 //
 //  Notifications.h
-//  Hermes
+//  PandaM
 //
 //  Created by Winston Weinert on 4/15/14.
 //
 //
 
-#ifndef Hermes_Notifications_h
-#define Hermes_Notifications_h
+#ifndef PandaM_Notifications_h
+#define PandaM_Notifications_h
 
 #pragma mark Distributed Notifications
 

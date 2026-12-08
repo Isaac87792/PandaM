@@ -585,7 +585,7 @@
       return;
     
     if ([selected isEqual:[self playingStation]]) {
-      HermesAppDelegate *delegate = HMSAppDelegate;
+      PandaMAppDelegate *delegate = HMSAppDelegate;
       [[delegate playback] playStation:nil];
     }
     

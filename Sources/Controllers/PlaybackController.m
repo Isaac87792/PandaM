@@ -20,9 +20,9 @@
 
 BOOL playOnStart = YES;
 
-static const CGFloat HermesSongDetailsHorizontalPadding = 10.0;
-static const CGFloat HermesSongDetailsBottomPadding = 8.0;
-static const CGFloat HermesSongDetailsSpacing = 4.0;
+static const CGFloat PandaMSongDetailsHorizontalPadding = 10.0;
+static const CGFloat PandaMSongDetailsBottomPadding = 8.0;
+static const CGFloat PandaMSongDetailsSpacing = 4.0;
 
 @interface NSToolbarItem ()
 - (void)_setAllPossibleLabelsToFit:(NSArray *)toolbarItemLabels;
@@ -384,11 +384,11 @@ static const CGFloat HermesSongDetailsSpacing = 4.0;
 
 - (void)configureSongDetailsLayout {
   songStack.edgeInsets = NSEdgeInsetsMake(0.0,
-                                          HermesSongDetailsHorizontalPadding,
-                                          HermesSongDetailsBottomPadding,
-                                          HermesSongDetailsHorizontalPadding);
+                                          PandaMSongDetailsHorizontalPadding,
+                                          PandaMSongDetailsBottomPadding,
+                                          PandaMSongDetailsHorizontalPadding);
   songStack.alignment = NSLayoutAttributeCenterX;
-  songStack.spacing = HermesSongDetailsSpacing;
+  songStack.spacing = PandaMSongDetailsSpacing;
 
   NSView *artContainer = art.superview;
   for (NSLayoutConstraint *constraint in songStack.constraints) {
@@ -396,7 +396,7 @@ static const CGFloat HermesSongDetailsSpacing = 4.0;
         constraint.firstAttribute == NSLayoutAttributeWidth &&
         constraint.secondItem == songStack &&
         constraint.secondAttribute == NSLayoutAttributeWidth) {
-      constraint.constant = -(HermesSongDetailsHorizontalPadding * 2.0);
+      constraint.constant = -(PandaMSongDetailsHorizontalPadding * 2.0);
       break;
     }
   }
@@ -438,7 +438,7 @@ static const CGFloat HermesSongDetailsSpacing = 4.0;
     }
     [detailWidthConstraints addObject:
       [detailLabel.widthAnchor constraintEqualToAnchor:songStack.widthAnchor
-                                              constant:-(HermesSongDetailsHorizontalPadding * 2.0)]];
+                                              constant:-(PandaMSongDetailsHorizontalPadding * 2.0)]];
   }
   [NSLayoutConstraint activateConstraints:detailWidthConstraints];
 }
@@ -613,7 +613,7 @@ static const CGFloat HermesSongDetailsSpacing = 4.0;
 
 - (void) prepareFirst {
   NSInteger saved = [[NSUserDefaults standardUserDefaults]
-                     integerForKey:@"hermes.volume"];
+                     integerForKey:@"pandam.volume"];
   if (saved == 0) {
     saved = 100;
   }
@@ -1166,7 +1166,7 @@ static const CGFloat HermesSongDetailsSpacing = 4.0;
   [volume setIntegerValue:vol];
   [playing setVolume:vol/100.0];
   [[NSUserDefaults standardUserDefaults] setInteger:vol
-                                             forKey:@"hermes.volume"];
+                                             forKey:@"pandam.volume"];
 }
 
 - (NSInteger) integerVolume {
@@ -1325,7 +1325,7 @@ static const CGFloat HermesSongDetailsSpacing = 4.0;
 #pragma mark QLPreviewItem
 
 - (NSURL *)previewItemURL {
-  NSURL *artFileURL = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:@"Hermes Album Art.tiff"]];
+  NSURL *artFileURL = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:@"PandaM Album Art.tiff"]];
   [self.artImage.TIFFRepresentation writeToURL:artFileURL atomically:YES];
 
   return artFileURL;

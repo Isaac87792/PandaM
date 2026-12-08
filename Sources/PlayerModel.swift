@@ -111,8 +111,8 @@ final class PlayerModel: NSObject, ObservableObject {
 
   // MARK: Reading the core
 
-  private var appDelegate: HermesAppDelegate? {
-    NSApp.delegate as? HermesAppDelegate
+  private var appDelegate: PandaMAppDelegate? {
+    NSApp.delegate as? PandaMAppDelegate
   }
 
   private var playingStation: Station? {

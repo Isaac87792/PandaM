@@ -22,7 +22,7 @@
 //
 
 /* This file has been heavily modified since its original distribution bytes
-   Alex Crichton for the Hermes project */
+   Alex Crichton for the PandaM project */
 
 #import "AudioStreamer.h"
 #import "AudioBufferManager.h"
@@ -60,7 +60,7 @@
 
 NSString * const ASBitrateReadyNotification = @"ASBitrateReadyNotification";
 NSString * const ASStatusChangedNotification = @"ASStatusChangedNotification";
-NSString * const ASDidChangeStateDistributedNotification = @"hermes.state";
+NSString * const ASDidChangeStateDistributedNotification = @"pandam.state";
 NSString * const ASStreamErrorInfoNotification = @"ASStreamErrorInfoNotification";
 NSString * const ASStreamErrorCodeKey = @"code";
 NSString * const ASStreamErrorIsTransientKey = @"transient";
@@ -864,7 +864,7 @@ static void MyAudioQueueIsRunningCallback(void *inUserData, AudioQueueRef inAQ,
   sessionConfig.timeoutIntervalForRequest = timeoutInterval;
   sessionConfig.timeoutIntervalForResource = timeoutInterval * 2;
   
-  if (![URLConnection applyHermesProxyToConfiguration:sessionConfig
+  if (![URLConnection applyPandaMProxyToConfiguration:sessionConfig
                                           trafficKind:HMSProxyTrafficKindAudio]) {
     NSLog(@"Proxy diagnostic: traffic=audio result=invalid-configuration");
     networkError = [NSError errorWithDomain:NSURLErrorDomain

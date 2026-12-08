@@ -19,7 +19,7 @@
 @implementation FMEngine (ScrobblerConformance)
 @end
 
-#define LASTFM_KEYCHAIN_ITEM @"hermes-lastfm-sk"
+#define LASTFM_KEYCHAIN_ITEM @"pandam-lastfm-sk"
 
 @interface KeychainScrobblerStore : NSObject <ScrobblerCredentialStore>
 @end
@@ -247,14 +247,14 @@ typedef void(^ScrobblerCallback)(NSDictionary*);
  * @brief Display a dialog saying that we need authorization from the user.
  *
  * If canceled, then Last.fm is turned off. Otherwise, when confirmed, the user
- * is redirected to a page to approve Hermes. We give them a bit to do this
+ * is redirected to a page to approve PandaM. We give them a bit to do this
  * and then we try to get a session token (which despite its name is valid
  * indefinitely).
  */
 - (void) requestAuthorization {
   NSAlert *alert = [NSAlert new];
-  alert.messageText = @"Allow ApolloGene to scrobble on Last.fm";
-  alert.informativeText = @"Click “Authorize” to give ApolloGene permission to access your Last.fm account.\n\nApolloGene will not try to use Last.fm for at least 30 seconds to give you time to grant permission.\n\nClick “Don’t Scrobbleʺ to stop ApolloGene from trying to use Last.fm.";
+  alert.messageText = @"Allow PandaM to scrobble on Last.fm";
+  alert.informativeText = @"Click “Authorize” to give PandaM permission to access your Last.fm account.\n\nPandaM will not try to use Last.fm for at least 30 seconds to give you time to grant permission.\n\nClick “Don’t Scrobbleʺ to stop PandaM from trying to use Last.fm.";
   [alert addButtonWithTitle:@"Authorize"];
   [alert addButtonWithTitle:@"Don’t Scrobble"];
   [alert beginSheetModalForWindow:[HMSAppDelegate window] completionHandler:^(NSModalResponse returnCode) {

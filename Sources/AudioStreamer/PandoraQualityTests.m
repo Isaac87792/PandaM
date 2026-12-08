@@ -1,6 +1,6 @@
 //
 //  PandoraQualityTests.m
-//  Hermes
+//  PandaM
 //
 //  Unit tests for audio-quality tier selection in Pandora getPlaylist parsing.
 //

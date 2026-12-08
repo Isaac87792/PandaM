@@ -1,6 +1,6 @@
 //
 //  AudioStreamer+Testing.h
-//  Hermes
+//  PandaM
 //
 //  Exposes limited testing hooks so unit tests don't need to redeclare
 //  private methods via ad-hoc categories.

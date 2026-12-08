@@ -1,6 +1,6 @@
 //
 //  ASPlaylistSkipTests.m
-//  Hermes
+//  PandaM
 //
 //  Unit tests for the infinite play/skip protection in ASPlaylist.
 //

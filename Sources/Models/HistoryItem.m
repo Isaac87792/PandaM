@@ -1,6 +1,6 @@
 //
 //  HistoryItem.m
-//  Hermes
+//  PandaM
 //
 //  Created by Alex Crichton on 10/10/11.
 //

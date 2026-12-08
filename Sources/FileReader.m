@@ -1,6 +1,6 @@
 //
 //  FileReader.m
-//  Hermes
+//  PandaM
 //
 //  Created by Alex Crichton on 6/29/12.
 //

@@ -20,8 +20,8 @@ extern NSString * const URLConnectionProxyValidityChangedNotification;
 + (URLConnection*)connectionForRequest:(NSURLRequest*)request
                     completionHandler:(URLConnectionCallback)cb;
 + (NSURLSessionConfiguration *)sessionConfiguration;
-+ (void)setHermesProxy:(NSURLSessionConfiguration*)config;
-+ (BOOL)applyHermesProxyToConfiguration:(NSURLSessionConfiguration *)config
++ (void)setPandaMProxy:(NSURLSessionConfiguration*)config;
++ (BOOL)applyPandaMProxyToConfiguration:(NSURLSessionConfiguration *)config
                             trafficKind:(HMSProxyTrafficKind)trafficKind;
 + (BOOL)validProxyHost:(NSString **)host port:(NSInteger)port;
 + (void)validateProxyHostAsync:(NSString *)host port:(NSInteger)port;
@@ -32,6 +32,6 @@ extern NSString * const URLConnectionProxyValidityChangedNotification;
 
 - (void)start;
 - (void)cancel;
-- (void)setHermesProxy;
+- (void)setPandaMProxy;
 
 @end

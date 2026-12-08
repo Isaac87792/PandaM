@@ -96,7 +96,7 @@ extern NSString * const ASDidChangeStateDistributedNotification;
       NSString *statusString = [strongSelf statusStringForState:newState];
       if (statusString != nil) {
         [strongSelf.distributedCenter postNotificationName:ASDidChangeStateDistributedNotification
-                                                    object:@"hermes"
+                                                    object:@"pandam"
                                                   userInfo:@{@"state": statusString}
                                        deliverImmediately:YES];
       }

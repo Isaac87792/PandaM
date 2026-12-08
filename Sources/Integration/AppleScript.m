@@ -1,6 +1,6 @@
 //
 //  AppleScript.m
-//  Hermes
+//  PandaM
 //
 //  Created by Alex Crichton on 11/19/11.
 //
@@ -105,7 +105,7 @@ NSInteger savedVolume = 0;
 }
 @end
 
-@implementation NSApplication (HermesScripting)
+@implementation NSApplication (PandaMScripting)
 
 - (NSNumber*) volume {
   PlaybackController *playback = [HMSAppDelegate playback];
@@ -165,7 +165,7 @@ NSInteger savedVolume = 0;
 }
 
 - (void) setCurrentStation:(Station *)station {
-  HermesAppDelegate *delegate = HMSAppDelegate;
+  PandaMAppDelegate *delegate = HMSAppDelegate;
   PlaybackController *playback = [delegate playback];
   [playback playStation:station];
   StationsController *stations = [delegate stations];
@@ -173,7 +173,7 @@ NSInteger savedVolume = 0;
 }
 
 - (NSArray*) stations {
-  HermesAppDelegate *delegate = HMSAppDelegate;
+  PandaMAppDelegate *delegate = HMSAppDelegate;
   return [[delegate pandora] stations];
 }
 

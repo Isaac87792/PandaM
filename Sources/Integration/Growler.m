@@ -1,6 +1,6 @@
 /**
  * @file Growler.h
- * @brief Growl integration for the rest of Hermes
+ * @brief Growl integration for the rest of PandaM
  *
  * Provides unified access to displaying notifications for different kinds
  * of events without having to deal with Growl directly.
@@ -98,12 +98,12 @@
      something that's plist-encodable */
   [GrowlApplicationBridge notifyWithTitle:title
                               description:description
-                         notificationName:n ? @"hermes-song" : @"hermes-play"
+                         notificationName:n ? @"pandam-song" : @"pandam-play"
                                  iconData:image
                                  priority:0
                                  isSticky:NO
                              clickContext:@YES
-                               identifier:@"Hermes"];
+                               identifier:@"PandaM"];
 }
 
 /******************************************************************************
@@ -111,10 +111,10 @@
  ******************************************************************************/
 
 - (NSDictionary*) registrationDictionaryForGrowl {
-  NSArray *notifications = @[@"hermes-song", @"hermes-play"];
+  NSArray *notifications = @[@"pandam-song", @"pandam-play"];
   NSDictionary *human_names = @{
-    @"hermes-song": @"New Songs",
-    @"hermes-play": @"Play/pause Events"
+    @"pandam-song": @"New Songs",
+    @"pandam-play": @"Play/pause Events"
   };
   return @{
     GROWL_NOTIFICATIONS_ALL:                  notifications,

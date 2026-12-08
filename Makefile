@@ -3,32 +3,32 @@
 XCB           = xcodebuild
 XCPIPE        =
 CONFIGURATION = Debug
-SCHEME        = Hermes
-HERMES        = ./build/$(CONFIGURATION)/ApolloGene.app/Contents/MacOS/ApolloGene
+SCHEME        = PandaM
+PANDAM        = ./build/$(CONFIGURATION)/PandaM.app/Contents/MacOS/PandaM
 DEBUGGER      = lldb
 
 # For some reason the project's SYMROOT setting is ignored when we specify an
 # explicit -project option. The -project option is required when using xctool.
-COMMON_OPTS   = -project ApolloGene.xcodeproj SYMROOT=build
+COMMON_OPTS   = -project PandaM.xcodeproj SYMROOT=build
 
-all: hermes
+all: pandam
 
-hermes:
+pandam:
 	$(XCB) $(COMMON_OPTS) -configuration $(CONFIGURATION) -scheme $(SCHEME) $(XCPIPE)
 
-run: hermes
-	$(HERMES)
+run: pandam
+	$(PANDAM)
 
-dbg: hermes
-	$(DEBUGGER) $(HERMES)
+dbg: pandam
+	$(DEBUGGER) $(PANDAM)
 
 install:
-	$(XCB) $(COMMON_OPTS) -configuration Release -scheme Hermes
-	rm -rf /Applications/ApolloGene.app
-	cp -a ./build/Release/ApolloGene.app /Applications/
+	$(XCB) $(COMMON_OPTS) -configuration Release -scheme PandaM
+	rm -rf /Applications/PandaM.app
+	cp -a ./build/Release/PandaM.app /Applications/
 
 clean:
 	$(XCB) $(COMMON_OPTS) -scheme $(SCHEME) clean
 	rm -rf build
 
-.PHONY: all hermes run dbg clean install
+.PHONY: all pandam run dbg clean install

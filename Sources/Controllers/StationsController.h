@@ -1,4 +1,4 @@
-#define LAST_STATION_KEY @"hermes.last-station"
+#define LAST_STATION_KEY @"pandam.last-station"
 
 @class FileReader;
 @class Station;

@@ -112,7 +112,7 @@ typedef void(^PandoraCallback)(NSDictionary*);
 /**
  * @brief Authenticates with Pandora
  *
- * When completed, fires the "hermes.authenticated" event so long as the
+ * When completed, fires the "pandam.authenticated" event so long as the
  * provided request to retry is nil. This method calls the
  * "auth.partnerLogin", "auth.userLogin", and "user.canSubscribe" API
  * methods indirectly.
@@ -149,7 +149,7 @@ typedef void(^PandoraCallback)(NSDictionary*);
  * some sort of identifier for either an artist or a song. The artist/station
  * provided is the initial seed for the station.
  *
- * Fires the "hermes.station-created" event when done with some userInfo that
+ * Fires the "pandam.station-created" event when done with some userInfo that
  * has one key, "station" which is the station that was created.
  *
  * @param musicId the identifier of the song/artist to create the station for
@@ -159,7 +159,7 @@ typedef void(^PandoraCallback)(NSDictionary*);
 /**
  * @brief Remove a station from a users's account
  *
- * Fires the "hermes.station-removed" event when done, with no extra information
+ * Fires the "pandam.station-removed" event when done, with no extra information
  *
  * @param stationToken the token of the station to remove
  */
@@ -168,7 +168,7 @@ typedef void(^PandoraCallback)(NSDictionary*);
 /**
  * @brief Rename a station to have a different name
  *
- * Fires the "hermes.station-renamed" event with no extra information when done.
+ * Fires the "pandam.station-renamed" event with no extra information when done.
  *
  * @param stationToken the token of the station retrieved previously which is
  *                     to be renamed
@@ -181,7 +181,7 @@ typedef void(^PandoraCallback)(NSDictionary*);
 /**
  * @brief Fetches a list of stations for the logged in user
  *
- * Fires the "hermes.stations" event with no extra information. All of the
+ * Fires the "pandam.stations" event with no extra information. All of the
  * stations found are stored internally in this Pandora object.
  */
 - (BOOL) fetchStations;
@@ -189,7 +189,7 @@ typedef void(^PandoraCallback)(NSDictionary*);
 /**
  * @brief Get a small list of songs for a station
  *
- * Fires the "hermes.fragment-fetched.XX" where XX is replaced by the station
+ * Fires the "pandam.fragment-fetched.XX" where XX is replaced by the station
  * token. The userInfo for the notification has one key, "songs", which contains
  * an array of Song objects describing the next songs for the station
  *
@@ -202,7 +202,7 @@ typedef void(^PandoraCallback)(NSDictionary*);
  *
  * Pandora provides some pre-defined genre stations available to create a
  * station from, and this provides the API to fetch those. The
- * "hermes.genre-stations" event is fired when done with the extra information
+ * "pandam.genre-stations" event is fired when done with the extra information
  * of the response from Pandora.
  */
 - (BOOL) fetchGenreStations;
@@ -211,7 +211,7 @@ typedef void(^PandoraCallback)(NSDictionary*);
  * @brief Fetch extra information about a station
  *
  * Returned information includes data about likes, dislikes, seeds, etc.
- * The "hermes.station-info" event is broadcasted with a user info that has the
+ * The "pandam.station-info" event is broadcasted with a user info that has the
  * requested information in the userInfo:
  *
  *    - name, NSString
@@ -263,7 +263,7 @@ typedef void(^PandoraCallback)(NSDictionary*);
 /**
  * @brief Delete the feedback for a station
  *
- * The event fired is the "hermes.feedback-deleted" event with no extra
+ * The event fired is the "pandam.feedback-deleted" event with no extra
  * information provided.
  *
  * @param feedbackId the name of the feedback to delete
@@ -274,7 +274,7 @@ typedef void(^PandoraCallback)(NSDictionary*);
  * @brief Add a seed to a station
  *
  * The seed must have been previously found via searching Pandora. This fires
- * the "hermes.seed-added" event with the following dictionary keys:
+ * the "pandam.seed-added" event with the following dictionary keys:
  *
  *    - seedId (NSString, identifier for the seed)
  *    - artistName (NSString, always present)
@@ -289,7 +289,7 @@ typedef void(^PandoraCallback)(NSDictionary*);
  * @brief Remove a seed from a station
  *
  * The seed string is found by retrieving the detailed information for a
- * station. The "hermes.seed-removed" event is fired when done with no extra
+ * station. The "pandam.seed-removed" event is fired when done with no extra
  * information.
  *
  * @param seedId the identifier of the seed to be removed
@@ -303,7 +303,7 @@ typedef void(^PandoraCallback)(NSDictionary*);
 #pragma mark - Song Manipulation
 
 /**
- * Fires the "hermes.song-rated" event when done. The userInfo for the event is
+ * Fires the "pandam.song-rated" event when done. The userInfo for the event is
  * a dictionary with one key, "song", the same one as provided to this method
  *
  * @param song the song to add a rating for
@@ -331,7 +331,7 @@ typedef void(^PandoraCallback)(NSDictionary*);
 /**
  * @brief Inform Pandora that the specified song shouldn't be played for awhile
  *
- * Fires the "hermes.song-tired" event with a dictionary with the key "song"
+ * Fires the "pandam.song-tired" event with a dictionary with the key "song"
  * when the event is done. The song of the event is the same one as provided
  * here.
  *
@@ -344,7 +344,7 @@ typedef void(^PandoraCallback)(NSDictionary*);
 /**
  * @brief Searches for Songs
  *
- * Fires the "hermes.search-results" event when done with a dictionary of the
+ * Fires the "pandam.search-results" event when done with a dictionary of the
  * following keys:
  *
  *    - Songs: a list of SearchResult objects, one for each song found

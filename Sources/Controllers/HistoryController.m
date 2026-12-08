@@ -1,6 +1,6 @@
 //
 //  HistoryController.m
-//  Hermes
+//  PandaM
 //
 //  Created by Alex Crichton on 10/9/11.
 //
@@ -75,7 +75,7 @@
 
   [[NSDistributedNotificationCenter defaultCenter]
     postNotificationName:HistoryControllerDidPlaySongDistributedNotification
-                  object:@"hermes"
+                  object:@"pandam"
                 userInfo:[song toDictionary]
                 deliverImmediately: YES];
 
@@ -261,7 +261,7 @@
     [alert beginSheetModalForWindow:[HMSAppDelegate window] completionHandler:nil];
   }];
 
-  [conn setHermesProxy];
+  [conn setPandaMProxy];
   [conn start];
   [spinner setHidden:NO];
 }

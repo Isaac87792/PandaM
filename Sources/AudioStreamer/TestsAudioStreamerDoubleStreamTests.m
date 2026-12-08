@@ -1,6 +1,6 @@
 //
 //  AudioStreamerDoubleStreamTests.m
-//  HermesTests
+//  PandaMTests
 //
 //  Unit tests for concurrent stream handling in AudioStreamer and ASPlaylist.
 //  Verifies that concurrent play() calls don't create race conditions or hangs.

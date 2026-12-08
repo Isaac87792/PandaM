@@ -1,6 +1,6 @@
 //
 //  AppleScript.h
-//  Hermes
+//  PandaM
 //
 //  Created by Alex Crichton on 11/19/11.
 //
@@ -27,7 +27,7 @@ typedef enum {
 @interface UnmuteCommand : NSScriptCommand {} @end
 @interface TiredCommand : NSScriptCommand {} @end
 
-@interface NSApplication (HermesScripting)
+@interface NSApplication (PandaMScripting)
 - (NSNumber*) volume;
 - (void) setVolume: (NSNumber*) volume;
 - (int) playbackState;

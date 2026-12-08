@@ -1,6 +1,6 @@
 //
 //  HistoryController.h
-//  Hermes
+//  PandaM
 //
 //  Created by Alex Crichton on 10/9/11.
 //

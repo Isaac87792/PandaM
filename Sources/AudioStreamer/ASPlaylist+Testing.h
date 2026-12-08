@@ -1,6 +1,6 @@
 //
 //  ASPlaylist+Testing.h
-//  Hermes
+//  PandaM
 //
 //  Lightweight hooks so tests can inspect playlist state without KVC.
 //
@@ -9,7 +9,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-#if defined(DEBUG) || defined(HERMES_TESTING)
+#if defined(DEBUG) || defined(PANDAM_TESTING)
 
  @interface ASPlaylist (Testing)
 

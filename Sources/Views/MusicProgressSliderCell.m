@@ -1,6 +1,6 @@
 //
 //  MusicProgressSliderCell.m
-//  Hermes
+//  PandaM
 //
 //  Created by Xinhong LIU on 19/4/15.
 //

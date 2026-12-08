@@ -1,6 +1,6 @@
 //
 //  Growler.h
-//  Hermes
+//  PandaM
 //
 
 //#import <Growl/GrowlApplicationBridge.h>

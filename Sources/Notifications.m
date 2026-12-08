@@ -1,6 +1,6 @@
 //
 //  Notifications.m
-//  Hermes
+//  PandaM
 //
 //  Created by Winston Weinert on 4/15/14.
 //
@@ -10,7 +10,7 @@
 
 #pragma mark - Distributed Notifications
 
-NSString * const HistoryControllerDidPlaySongDistributedNotification = @"hermes.song";
+NSString * const HistoryControllerDidPlaySongDistributedNotification = @"pandam.song";
 
 NSString * const AppleScreensaverDidStartDistributedNotification     = @"com.apple.screensaver.didstart";
 NSString * const AppleScreensaverDidStopDistributedNotification      = @"com.apple.screensaver.didstop";

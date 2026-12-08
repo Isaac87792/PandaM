@@ -22,7 +22,7 @@
 //
 
 /* This file has been heavily modified since its original distribution bytes
-   Alex Crichton for the Hermes project */
+   Alex Crichton for the PandaM project */
 //
 //  AudioStreamer.h
 //  StreamingAudioPlayer

@@ -194,7 +194,7 @@ static NSString *HMSStationDecodeString(NSCoder *decoder, NSString *key) {
     }
     radio = pandora;
 
-    NSString *n = [NSString stringWithFormat:@"hermes.fragment-fetched.%@", _token];
+    NSString *n = [NSString stringWithFormat:@"pandam.fragment-fetched.%@", _token];
 
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(songsLoaded:)
@@ -273,7 +273,7 @@ static NSString *HMSStationDecodeString(NSCoder *decoder, NSString *key) {
 }
 
 - (NSScriptObjectSpecifier *) objectSpecifier {
-  HermesAppDelegate *delegate = HMSAppDelegate;
+  PandaMAppDelegate *delegate = HMSAppDelegate;
   StationsController *stationsc = [delegate stations];
   int index = [stationsc stationIndex:self];
 

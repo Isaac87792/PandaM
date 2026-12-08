@@ -582,7 +582,7 @@ static NSString *hierrs[] = {
       [songs addObject: song];
     };
     
-    NSString *name = [NSString stringWithFormat:@"hermes.fragment-fetched.%@",
+    NSString *name = [NSString stringWithFormat:@"pandam.fragment-fetched.%@",
                       station.token];
     NSMutableDictionary *d = [NSMutableDictionary dictionary];
     d[@"songs"] = songs;

@@ -11,7 +11,7 @@ static dispatch_queue_t URLConnectionActiveSessionsQueue;
 static void URLConnectionEnsureSessionStorage(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        URLConnectionActiveSessionsQueue = dispatch_queue_create("com.hermes.URLConnection.sessions", DISPATCH_QUEUE_SERIAL);
+        URLConnectionActiveSessionsQueue = dispatch_queue_create("com.pandam.URLConnection.sessions", DISPATCH_QUEUE_SERIAL);
         URLConnectionActiveSessions = [NSHashTable weakObjectsHashTable];
     });
 }
@@ -174,7 +174,7 @@ static void PostProxyValidity(BOOL isValid) {
     
     // Create session configuration
     NSURLSessionConfiguration *config = [self sessionConfiguration];
-    if (![self applyHermesProxyToConfiguration:config trafficKind:HMSProxyTrafficKindControl]) {
+    if (![self applyPandaMProxyToConfiguration:config trafficKind:HMSProxyTrafficKindControl]) {
         c->configurationError = [NSError errorWithDomain:NSURLErrorDomain
                                                     code:NSURLErrorBadURL
                                                 userInfo:@{ NSLocalizedDescriptionKey:
@@ -238,7 +238,7 @@ didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
   [[self class] handleProxyAuthenticationChallenge:challenge completionHandler:completionHandler];
 }
 
-- (void)setHermesProxy {
+- (void)setPandaMProxy {
 
   if (!dataTask) {
       // If dataTask doesn't exist yet, just return - we'll handle proxy settings elsewhere
@@ -259,7 +259,7 @@ didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
     
     // Create new configuration and session
     NSURLSessionConfiguration *config = [[self class] sessionConfiguration];
-    [[self class] setHermesProxy:config];
+    [[self class] setPandaMProxy:config];
     session = [[self class] sessionWithConfiguration:config delegate:nil];
     URLConnectionRegisterSession(session);
     
@@ -273,11 +273,11 @@ didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
     }
 }
 
-+ (void)setHermesProxy:(NSURLSessionConfiguration*)config {
-    [self applyHermesProxyToConfiguration:config trafficKind:HMSProxyTrafficKindControl];
++ (void)setPandaMProxy:(NSURLSessionConfiguration*)config {
+    [self applyPandaMProxyToConfiguration:config trafficKind:HMSProxyTrafficKindControl];
 }
 
-+ (BOOL)applyHermesProxyToConfiguration:(NSURLSessionConfiguration *)config
++ (BOOL)applyPandaMProxyToConfiguration:(NSURLSessionConfiguration *)config
                             trafficKind:(HMSProxyTrafficKind)trafficKind {
     if (!config) {
         return NO;

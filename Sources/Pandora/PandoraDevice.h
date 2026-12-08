@@ -1,6 +1,6 @@
 //
 //  PandoraDevice.h
-//  Hermes
+//  PandaM
 //
 //  Created by Winston Weinert on 4/18/14.
 //

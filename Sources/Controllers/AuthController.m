@@ -75,7 +75,7 @@
   [spinner setHidden:YES];
   [spinner stopAnimation:nil];
 
-  HermesAppDelegate *delegate = HMSAppDelegate;
+  PandaMAppDelegate *delegate = HMSAppDelegate;
   if (![[username stringValue] isEqualToString:@""]) {
     [[self credentialStore] saveUsername:[username stringValue] password:[password stringValue]];
   }
@@ -118,7 +118,7 @@
 
 // Fix: Replace deprecated validateMenuItem with validateUserInterfaceItem
 - (BOOL)validateUserInterfaceItem:(id<NSValidatedUserInterfaceItem>)item {
-  HermesAppDelegate *delegate = HMSAppDelegate;
+  PandaMAppDelegate *delegate = HMSAppDelegate;
 
   if (![[delegate pandora] isAuthenticated]) {
     return NO;

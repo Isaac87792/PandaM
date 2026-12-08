@@ -1,6 +1,6 @@
 //
 //  HistoryCollectionView.h
-//  Hermes
+//  PandaM
 //
 //  Created by Winston Weinert on 1/1/14.
 //

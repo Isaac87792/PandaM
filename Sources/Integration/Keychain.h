@@ -1,13 +1,13 @@
 //
 //  Keychain.h
-//  Hermes
+//  PandaM
 //
 //  Created by Alex Crichton on 11/19/11.
 //
 
 #pragma once
 
-#define KEYCHAIN_SERVICE_NAME "Hermes"
+#define KEYCHAIN_SERVICE_NAME "PandaM"
 
 /**
  * Set a password in the Login Keychain

@@ -16,7 +16,7 @@
 }
 
 - (void)windowDidBecomeMain:(NSNotification *)notification {
-  /* See HermesAppDelegate#updateStatusBarIcon */
+  /* See PandaMAppDelegate#updateStatusBarIcon */
   [window setCanHide:NO];
 
   if (PREF_KEY_BOOL(STATUS_BAR_ICON_BW))

@@ -7,7 +7,7 @@
 
 #import <Cocoa/Cocoa.h>
 
-#import "ApolloGeneAppDelegate.h"
+#import "PandaMAppDelegate.h"
 #import "Notifications.h"
 #import "Pandora/Pandora.h"
 #import "Pandora/Song.h"
