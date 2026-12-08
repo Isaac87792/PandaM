@@ -147,6 +147,9 @@ private struct StationsPane: View {
         }
       }
     }
+    if !station.isShuffle {
+      Button("Edit station…") { model.edit(stationID: station.id) }
+    }
     if station.canRename {
       Button("Rename…") { newName = station.name; renaming = station }
       Divider()

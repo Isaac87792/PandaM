@@ -450,7 +450,9 @@ static BOOL PMRunningUnitTests(void) {
 
 - (NSString*) getSavedPassword {
   if (PMRunningUnitTests()) return nil;
-  return KeychainGetPassword([self getSavedUsername]);
+  NSString *user = [self getSavedUsername];
+  if (user.length == 0) return nil;
+  return KeychainGetPassword(user);
 }
 
 - (void) saveUsername: (NSString*) username password: (NSString*) password {
@@ -516,8 +518,8 @@ static BOOL PMRunningUnitTests(void) {
 }
 
 - (IBAction) activate:(id)sender {
-  [NSApp activateIgnoringOtherApps:YES];
-  [window makeKeyAndOrderFront:sender];
+  // The SwiftUI windows replaced the old main window.
+  [PMWindowManager.shared showMainWindow];
 }
 
 - (IBAction)showMainWindow:(id)sender {

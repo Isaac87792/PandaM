@@ -88,22 +88,9 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
   NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
 
   NSWindow *window = [HMSAppDelegate window];
-  [center addObserver:self
-             selector:@selector(stopUpdatingProgress)
-                 name:NSWindowWillCloseNotification
-               object:window];
-  [center addObserver:self
-             selector:@selector(stopUpdatingProgress)
-                 name:NSApplicationDidHideNotification
-               object:NSApp];
-  [center addObserver:self
-             selector:@selector(startUpdatingProgress)
-                 name:NSWindowDidBecomeMainNotification
-               object:window];
-  [center addObserver:self
-             selector:@selector(startUpdatingProgress)
-                 name:NSApplicationDidUnhideNotification
-               object:NSApp];
+  // Progress also decides when a song is scrobbled, so it runs whether or not
+  // a window is showing.
+  [self startUpdatingProgress];
 
   [center
     addObserver:self
@@ -170,38 +157,42 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
                                                           name:AppleScreenIsUnlockedDistributedNotification
                                                         object:nil];
 
-  // This has been SPI forever, but will stop the toolbar icons from sliding around.
-  if ([playpause respondsToSelector:@selector(_setAllPossibleLabelsToFit:)])
-    [playpause _setAllPossibleLabelsToFit:@[@"Play", @"Pause"]];
+  // The old window and its toolbar are gone; this only runs if a nib still
+  // provides them.
+  if (playbackView != nil) {
+    // This has been SPI forever, but will stop the toolbar icons from sliding around.
+    if ([playpause respondsToSelector:@selector(_setAllPossibleLabelsToFit:)])
+      [playpause _setAllPossibleLabelsToFit:@[@"Play", @"Pause"]];
 
-  [self configurePlaybackToolbarImages];
+    [self configurePlaybackToolbarImages];
 
-  // Let AppKit move controls into the toolbar overflow menu as the window
-  // narrows. Toolbar items must not expand the window back to their combined
-  // ideal width after a user resize.
-  for (NSToolbarItem *item in toolbar.items) {
-    item.visibilityPriority = NSToolbarItemVisibilityPriorityLow;
-  }
-  playpause.visibilityPriority = NSToolbarItemVisibilityPriorityHigh;
+    // Let AppKit move controls into the toolbar overflow menu as the window
+    // narrows. Toolbar items must not expand the window back to their combined
+    // ideal width after a user resize.
+    for (NSToolbarItem *item in toolbar.items) {
+      item.visibilityPriority = NSToolbarItemVisibilityPriorityLow;
+    }
+    playpause.visibilityPriority = NSToolbarItemVisibilityPriorityHigh;
 
-  [self updateSongInfoToolbarItem];
+    [self updateSongInfoToolbarItem];
   
-  // prevent dragging the progress slider
-  [playbackProgress setEnabled:NO];
-  [self configureStationModesUI];
-  [self configureSongDetailsLayout];
-  [self configurePlaybackSplitView];
+    // prevent dragging the progress slider
+    [playbackProgress setEnabled:NO];
+    [self configureStationModesUI];
+    [self configureSongDetailsLayout];
+    [self configurePlaybackSplitView];
 
-  [playbackView layoutSubtreeIfNeeded];
-  stationsPanelVisible = playbackSplitView.leadingPaneVisible;
-  historyPanelVisible = playbackSplitView.trailingPaneVisible;
-  historyPanel.wantsLayer = YES;
-  historyPanel.layer.masksToBounds = YES;
-  [self configureTitlebarSidebarControlsForWindow:window];
+    [playbackView layoutSubtreeIfNeeded];
+    stationsPanelVisible = playbackSplitView.leadingPaneVisible;
+    historyPanelVisible = playbackSplitView.trailingPaneVisible;
+    historyPanel.wantsLayer = YES;
+    historyPanel.layer.masksToBounds = YES;
+    [self configureTitlebarSidebarControlsForWindow:window];
 
-  // Content constraints may express their natural size, but they must not
-  // become an AppKit window-resize guardrail.
-  window.contentMinSize = NSZeroSize;
+    // Content constraints may express their natural size, but they must not
+    // become an AppKit window-resize guardrail.
+    window.contentMinSize = NSZeroSize;
+  }
 
   [self configureRemoteCommands];
 }

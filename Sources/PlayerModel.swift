@@ -301,6 +301,13 @@ final class PlayerModel: NSObject, ObservableObject {
     pandora?.renameStation(token, to: trimmed)
   }
 
+  /// The station's seeds, likes and dislikes (the Edit Station window).
+  func edit(stationID: String) {
+    guard let station = station(stationID) else { return }
+    NSApp.activate(ignoringOtherApps: true)
+    appDelegate?.station?.edit(station)
+  }
+
   func delete(stationID: String) {
     guard let token = station(stationID)?.token else { return }
     pandora?.removeStation(token)
