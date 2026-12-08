@@ -124,7 +124,7 @@
 }
 
 - (void) growlNotificationWasClicked:(id)clickContext {
-  [[HMSAppDelegate window] orderFront:nil];
+  [HMSAppDelegate activate:nil];
   [NSApp activateIgnoringOtherApps:YES];
 }
 
@@ -165,7 +165,7 @@
       
     case NSUserNotificationActivationTypeContentsClicked:
       // Banner was clicked, so bring up and focus main UI
-      [[HMSAppDelegate window] orderFront:nil];
+      [HMSAppDelegate activate:nil];
       [NSApp activateIgnoringOtherApps:YES];
       break;
       

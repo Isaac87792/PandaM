@@ -26,8 +26,6 @@
 #include <xlocale.h>
 
 #define PANDAM_LOG_DIRECTORY_PATH @"~/Library/Logs/PandaM/"
-#define DEBUG_MODE_TITLE_PREFIX @"🐞 "
-#define STATUS_BAR_MAX_WIDTH 200
 
 @interface PandaMAppDelegate ()
 
@@ -41,7 +39,7 @@
 
 @implementation PandaMAppDelegate
 
-@synthesize stations, auth, playback, pandora, window, history, station,
+@synthesize stations, auth, playback, pandora, history, station,
              scrobbler, networkManager, preferences;
 
 - (id) init {
@@ -149,7 +147,7 @@ static BOOL PMRunningUnitTests(void) {
   NSMenuItem *menuItem;
   Song *song = [[playback playing] playingSong];
   if (song != nil) {
-    [menu addItemWithTitle:nowPlaying.title action:nil keyEquivalent:@""];
+    [menu addItemWithTitle:@"Now Playing" action:nil keyEquivalent:@""];
     [menu addItemWithTitle:[@"   " stringByAppendingString:song.title] action:nil keyEquivalent:@""];
     [menu addItemWithTitle:[@"   " stringByAppendingString:song.artist] action:nil keyEquivalent:@""];
     [menu addItem:[NSMenuItem separatorItem]];
@@ -188,42 +186,8 @@ static BOOL PMRunningUnitTests(void) {
 
 #pragma mark -
 
-- (void) closeNewStationSheet {
-  [window endSheet:newStationSheet];
-}
-
-- (void) showNewStationSheet {
-  [window beginSheet:newStationSheet completionHandler:nil];
-}
-
 - (void) showLoader {
-  [self setCurrentView:loadingView];
   [PMPlayerModel.shared noteLoading];
-  [loadingIcon startAnimation:nil];
-}
-
-- (void) setCurrentView:(NSView *)view {
-  NSView *superview = [window contentView];
-
-  // Content screens are swapped into the window rather than managed by a view
-  // controller, so they need to follow the content view's frame explicitly.
-  // Apply this before installing the view to avoid preserving a stale nib size.
-  [view setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
-  [view setFrame:[superview bounds]];
-
-  if ([[superview subviews] count] > 0) {
-    NSView *prev_view = [superview subviews][0];
-    if (prev_view == view) {
-      return;
-    }
-    [superview replaceSubview:prev_view with:view];
-    // FIXME: This otherwise looks nicer but it causes the toolbar to flash.
-    // [[superview animator] replaceSubview:prev_view with:view];
-  } else {
-    [superview addSubview:view];
-  }
-
-  [self updateWindowTitle];
 }
 
 - (void) migrateDefaults:(NSUserDefaults*) defaults {
@@ -234,10 +198,7 @@ static BOOL PMRunningUnitTests(void) {
     @"pandam.please-growl":             PLEASE_GROWL,
     @"pandam.please-growl-new":         PLEASE_GROWL_NEW,
     @"pandam.please-growl-play":        PLEASE_GROWL_PLAY,
-    @"pandam.please-close-drawer":      PLEASE_CLOSE_DRAWER,
-    @"pandam.drawer-width":             DRAWER_WIDTH,
-    @"pandam.audio-quality":            DESIRED_QUALITY,
-    @"pandam.last-pref-pane":           LAST_PREF_PANE
+    @"pandam.audio-quality":            DESIRED_QUALITY
   };
 
   NSDictionary *d = [defaults dictionaryRepresentation];
@@ -281,26 +242,13 @@ static BOOL PMRunningUnitTests(void) {
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification *)aNotification {
-  // Enable window restoration
-  [self.window setRestorationClass:[PandaMAppDelegate class]];
-  
-  // Set a unique identifier for the window
-  [self.window setIdentifier:@"MainWindow"];
-  
-  // Enable restoration for the window
-  [self.window setRestorable:YES];
-  
   NSUInteger flags = ([NSEvent modifierFlags] & NSEventModifierFlagDeviceIndependentFlagsMask);
   BOOL isOptionPressed = (flags == NSEventModifierFlagOption);
   
   if (isOptionPressed && [self configureLogFile]) {
     _debugMode = YES;
     HMSLog("Starting in debug mode. Log file: %@", self.pandamLogFile);
-    [self updateWindowTitle];
   }
-  
-  window.restorable = YES;
-  window.restorationClass = [self class];
 
   [NSApp activateIgnoringOtherApps:YES];
 
@@ -337,7 +285,7 @@ static BOOL PMRunningUnitTests(void) {
   NSString *savedUsername = [self getSavedUsername];
   NSString *savedPassword = [self getSavedPassword];
   if (underTest) {
-    // Leave the window on its loading screen.
+    // Leave the interface on its loading screen.
   } else if (savedPassword == nil || [savedPassword isEqualToString:@""] ||
       savedUsername == nil || [savedUsername isEqualToString:@""]) {
     [auth show];
@@ -354,17 +302,10 @@ static BOOL PMRunningUnitTests(void) {
     PLEASE_GROWL:               @"1",
     PLEASE_GROWL_PLAY:          @"0",
     PLEASE_GROWL_NEW:           @"1",
-    PLEASE_CLOSE_DRAWER:        @"0",
     ENABLED_PROXY:              @PROXY_SYSTEM,
     PROXY_AUDIO:                @"0",
     DESIRED_QUALITY:            @QUALITY_MED,
-    OPEN_DRAWER:                @DRAWER_STATIONS,
-    STATIONS_PANEL_VISIBLE:     @YES,
-    HISTORY_PANEL_VISIBLE:      @NO,
-    SONG_INFO_VISIBLE:         @NO,
     SORT_STATIONS:              @SORT_NAME_ASC,
-    HIST_DRAWER_WIDTH:          @150,
-    DRAWER_WIDTH:               @130,
     GROWL_TYPE:                 @GROWL_TYPE_OSX,
     MENU_BAR_ICON:              @YES
   };
@@ -389,16 +330,7 @@ static BOOL PMRunningUnitTests(void) {
   [history saveSongs];
 }
 
-// Save additional window state when needed
 - (void)applicationWillTerminate:(NSNotification *)aNotification {
-    // Get the window's frame
-    NSRect frame = [self.window frame];
-    
-    // Save it to user defaults or other persistent storage if needed
-    [[NSUserDefaults standardUserDefaults] setObject:NSStringFromRect(frame)
-                                            forKey:@"MainWindowFrame"];
-    
-    // Ensure proper cleanup
     [playback saveState];
     [playback stop];
     [history saveSongs];
@@ -408,36 +340,6 @@ static BOOL PMRunningUnitTests(void) {
     // While the menu bar icon is showing, PandaM keeps playing with no window
     // open; the icon brings a window back.
     return !(PREF_KEY_BOOL(STATUS_BAR_ICON) || PREF_KEY_BOOL(MENU_BAR_ICON));
-}
-
-#pragma mark - NSWindow notification
-
-- (void)windowDidBecomeKey:(NSNotification *)notification {
-
-}
-
-#pragma mark - NSWindowRestoration
-
-// Window restoration handler
-+ (void)restoreWindowWithIdentifier:(NSString *)identifier
-                            state:(NSCoder *)state
-                completionHandler:(void (^)(NSWindow *, NSError *))completionHandler {
-    // Check if it's our main window
-    if ([identifier isEqualToString:@"MainWindow"]) {
-        // Get the main window from the app delegate
-        NSWindow *window = [(PandaMAppDelegate *)[NSApp delegate] window];
-        
-        // Restore window frame if saved
-        if ([state containsValueForKey:@"windowFrame"]) {
-            NSRect savedFrame = [state decodeRectForKey:@"windowFrame"];
-            [window setFrame:savedFrame display:NO];
-        }
-        
-        completionHandler(window, nil);
-    } else {
-        // Unknown window identifier
-        completionHandler(nil, nil);
-    }
 }
 
 #pragma mark -
@@ -468,19 +370,15 @@ static BOOL PMRunningUnitTests(void) {
     lastRequest = nil;
     if ([playback playing] && ([[playback playing] isPlaying] ||
                                [[playback playing] isPaused])) {
-      [playback show];
+      [PMPlayerModel.shared noteReady];
     } else {
       [self showLoader];
     }
-  } else if (lastStationErr != nil) {
-    [lastStationErr retry];
-    [playback show];
-    lastStationErr = nil;
   }
 }
 
 - (void) tryRetry {
-  if (lastRequest != nil || lastStationErr != nil) {
+  if (lastRequest != nil) {
     [self retry:nil];
   }
 }
@@ -509,11 +407,6 @@ static BOOL PMRunningUnitTests(void) {
 #pragma mark - Actions
 
 - (IBAction) updateAlwaysOnTop:(id)sender {
-  if (PREF_KEY_BOOL(ALWAYS_ON_TOP)) {
-    [[self window] setLevel:NSFloatingWindowLevel];
-  } else {
-    [[self window] setLevel:NSNormalWindowLevel];
-  }
   [PMWindowManager.shared applyAlwaysOnTop];
 }
 
@@ -526,142 +419,13 @@ static BOOL PMRunningUnitTests(void) {
   [self activate:nil];
 }
 
-#pragma mark - Drawer management
-
-- (IBAction)toggleDrawerContent:(id)sender {
-  [playback toggleHistoryPanel];
-}
-
-- (IBAction)toggleDrawerVisible:(id)sender {
-  [playback toggleHistoryPanel];
-}
-
-- (IBAction)toggleStationsPanel:(id)sender {
-  [playback toggleStationsPanel];
-}
-
-- (IBAction)togglePlaybackHistoryPanel:(id)sender {
-  [playback toggleHistoryPanel];
-}
-
-- (IBAction)showStationsDrawer:(id)sender {
-  NSLog(@"showStationsDrawer: redirecting to stations list (drawer UI deprecated).");
-  [self activate:nil];
-  [playback showStationsPanel];
-  if ([stations respondsToSelector:@selector(focus)]) {
-    [stations focus];
-  }
-}
-
-- (IBAction)showHistoryDrawer:(id)sender {
-  [self activate:nil];
-  [playback showHistoryPanel];
-  [[self history] updateUI];
-}
-
-/*
-- (void) historyShow {
-  [history showDrawer];
-  [drawerToggle setImage:[NSImage imageNamed:@"radio"]];
-  [drawerToggle setToolTip: @"Show station list"];
-  drawerToggle.paletteLabel = drawerToggle.label = @"Stations";
-}
-
-- (void) stationsShow {
-  [stations showDrawer];
-  [drawerToggle setImage:[NSImage imageNamed:@"history"]];
-  [drawerToggle setToolTip: @"Show song history"];
-  drawerToggle.paletteLabel = drawerToggle.label = @"History";
-}
-
-- (IBAction) showHistoryDrawer:(id)sender {
-  if ([PREF_KEY_VALUE(OPEN_DRAWER) intValue] == DRAWER_HISTORY) {
-    [history focus];
-    return;
-  }
-  [self historyShow];
-  [stations hideDrawer];
-  PREF_KEY_SET_INT(OPEN_DRAWER, DRAWER_HISTORY);
-}
-
-- (IBAction) showStationsDrawer:(id)sender {
-  if ([PREF_KEY_VALUE(OPEN_DRAWER) intValue] == DRAWER_STATIONS) {
-    [stations focus];
-    return;
-  }
-  [history hideDrawer];
-  [self stationsShow];
-  PREF_KEY_SET_INT(OPEN_DRAWER, DRAWER_STATIONS);
-}
-
-- (void) handleDrawer {
-  switch ([PREF_KEY_VALUE(OPEN_DRAWER) intValue]) {
-    case DRAWER_NONE_HIST:
-    case DRAWER_NONE_STA:
-      break;
-    case DRAWER_HISTORY:
-      [self historyShow];
-      break;
-    case DRAWER_STATIONS:
-      [self stationsShow];
-      break;
-  }
-}
-
-- (IBAction) toggleDrawerContent:(id)sender {
-  switch ([PREF_KEY_VALUE(OPEN_DRAWER) intValue]) {
-    case DRAWER_NONE_HIST:
-      [self historyShow];
-      PREF_KEY_SET_INT(OPEN_DRAWER, DRAWER_HISTORY);
-      break;
-    case DRAWER_NONE_STA:
-      [self stationsShow];
-      PREF_KEY_SET_INT(OPEN_DRAWER, DRAWER_STATIONS);
-      break;
-    case DRAWER_HISTORY:
-      [self stationsShow];
-      [history hideDrawer];
-      PREF_KEY_SET_INT(OPEN_DRAWER, DRAWER_STATIONS);
-      break;
-    case DRAWER_STATIONS:
-      [stations hideDrawer];
-      [self historyShow];
-      PREF_KEY_SET_INT(OPEN_DRAWER, DRAWER_HISTORY);
-      break;
-  }
-}
-
-- (IBAction) toggleDrawerVisible:(id)sender {
-  switch ([PREF_KEY_VALUE(OPEN_DRAWER) intValue]) {
-    case DRAWER_NONE_HIST:
-      [self historyShow];
-      PREF_KEY_SET_INT(OPEN_DRAWER, DRAWER_HISTORY);
-      break;
-    case DRAWER_NONE_STA:
-      [self stationsShow];
-      PREF_KEY_SET_INT(OPEN_DRAWER, DRAWER_STATIONS);
-      break;
-    case DRAWER_HISTORY:
-      [history hideDrawer];
-      break;
-    case DRAWER_STATIONS:
-      [stations hideDrawer];
-      break;
-  }
-}
-
-*/
-
 #pragma mark - Status item display
 
 - (IBAction) updateStatusItemVisibility:(id)sender {
   /* Transform the application appropriately */
   ProcessSerialNumber psn = { 0, kCurrentProcess };
   if (!PREF_KEY_BOOL(STATUS_BAR_ICON)) {
-    window.collectionBehavior = NSWindowCollectionBehaviorDefault;
-    [window setCanHide:YES];
     TransformProcessType(&psn, kProcessTransformToForegroundApplication);
-    statusItem = nil;
 
     if (sender != nil) {
       /* If we're not executing at process launch, then the menu bar will be shown
@@ -690,14 +454,9 @@ static BOOL PMRunningUnitTests(void) {
     return;
   }
 
-  // Keep the agent app's main window in Mission Control while following the active Space.
-  window.collectionBehavior = NSWindowCollectionBehaviorMoveToActiveSpace | NSWindowCollectionBehaviorManaged;
-
   if (sender != nil) {
     /* If we're not executing at process launch, then the menu bar will remain visible
-       but unusable; hide/show PandaM to fix it, but stop the window from hiding with it */
-    [window setCanHide:NO];
-
+       but unusable; hide/show PandaM to fix it */
     /* Causes underlying window to activate briefly, but no other solution I could find */
     [NSApp hide:nil];
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
@@ -711,8 +470,8 @@ static BOOL PMRunningUnitTests(void) {
 
   // The menu bar icon itself is PMMenuBarController (always available, not
   // only in menu-bar-only mode), so no second status item is made here.
-  [self updateStatusItem:sender];
 }
+
 - (NSImage *) buildPlayPauseAlbumArtImage:(NSSize)size {
     
   NSImage *icon;
@@ -757,82 +516,9 @@ static BOOL PMRunningUnitTests(void) {
   }
 }
 
-- (IBAction) updateStatusItem:(id)sender {
-  
-  if (!PREF_KEY_BOOL(STATUS_BAR_ICON)) {
-    [self updateDockIcon:sender];
-    return;
-  }
-  
-  NSImage *icon;
-  NSSize size = {.width = 18, .height = 18};
-
-  if (PREF_KEY_BOOL(STATUS_BAR_ICON_BW)) {
-    
-    icon = [NSImage imageNamed:(playback.playing.isPlaying) ?
-            @"Pandora-Menu-Dark-Play" : @"Pandora-Menu-Dark-Pause"];
-    [icon setTemplate:YES];
-    
-  } else if (PREF_KEY_BOOL(STATUS_BAR_ICON_ALBUM)) {
-    
-    icon = [self buildPlayPauseAlbumArtImage:size];
-    
-  } else {
-    // Use color application image
-    icon = [NSImage imageNamed:@"pandora"];
-  }
-
-  // Set image size, then set status bar icon
-  [icon setSize:size];
-  NSStatusBarButton *button = statusItem.button;
-  button.image = icon;
-  
-  // Optionally show song title in status bar
-  NSString *title = nil;
-  if (PREF_KEY_BOOL(STATUS_BAR_SHOW_SONG))
-    title = playback.playing.playingSong.title;
-
-  if (title) {
-    button.imagePosition = NSImageLeft;
-    button.lineBreakMode = NSLineBreakByTruncatingTail;
-    button.title = title;
-    
-    if (floor(NSAppKitVersionNumber) <= NSAppKitVersionNumber10_11) {
-      // baseline is now correct with NSStatusItem changes in 10.12
-
-      NSMutableAttributedString *attributedTitle = [button.attributedTitle mutableCopy];
-      NSRange titleRange = NSMakeRange(0, attributedTitle.length);
-      
-      [attributedTitle addAttributes:@{NSBaselineOffsetAttributeName: @1} range:titleRange];
-      button.attributedTitle = attributedTitle;
-    }
-    
-    statusItem.length = NSVariableStatusItemLength;
-  } else {
-    button.title = @"";
-    button.imagePosition = NSImageOnly;
-    statusItem.length = NSSquareStatusItemLength;
-  }
-}
-
 #pragma mark - Internal notifications
 
 - (void) songPlayed:(NSNotification*) not {
-  Station *s = [not object];
-  Song *playing = [s playingSong];
-  if (playing != nil) {
-    nowPlaying.title = [@"Now Playing: " stringByAppendingString:s.name];
-    currentSong.title = playing.title;
-    currentArtist.title = playing.artist;
-    currentArtist.hidden = NO;
-    statusItem.button.toolTip = [NSString stringWithFormat:@"Song: %@\nArtist: %@\nAlbum: %@\nStation: %@", playing.title, playing.artist, playing.album, s.name];
-  } else {
-    nowPlaying.title = @"Now Playing";
-    currentSong.title = @"(none)";
-    currentArtist.hidden = YES;
-    statusItem.button.toolTip = nil;
-  }
-
   MPNowPlayingInfoCenter *nowPlayingInfoCenter = [MPNowPlayingInfoCenter defaultCenter];
   [self updateNowPlayingInfoForPlaybackState:nowPlayingInfoCenter.playbackState];
 }
@@ -908,9 +594,9 @@ static BOOL PMRunningUnitTests(void) {
 - (void)playbackStateChanged:(NSNotification*) not {
   AudioStreamer *stream = [not object];
   BOOL streamIsPlaying = [stream isPlaying];
-  [playbackState setTitle:streamIsPlaying ? @"Pause" : @"Play"];
-  [self updateWindowTitle];
-  [self updateStatusItem:nil];
+  if (!PREF_KEY_BOOL(STATUS_BAR_ICON)) {
+    [self updateDockIcon:nil];
+  }
 
   MPNowPlayingPlaybackState nowPlayingState = MPNowPlayingPlaybackStateUnknown;
   if (streamIsPlaying)
@@ -930,8 +616,6 @@ static BOOL PMRunningUnitTests(void) {
 - (void) handleStreamError: (NSNotification*) notification {
   Station *stationFromError = [playback playing];
 
-  [self setCurrentView:errorView];
-
   NSString *err = nil;
   if ([stationFromError respondsToSelector:@selector(streamNetworkError)]) {
     err = [stationFromError streamNetworkError];
@@ -940,7 +624,6 @@ static BOOL PMRunningUnitTests(void) {
     err = code != nil ? [NSString stringWithFormat:@"Stream error (%@)", code] : @"Stream error";
   }
 
-  [errorLabel setStringValue:err ?: @"Stream error"];
   [PMPlayerModel.shared noteError:err ?: @"Stream error"];
   [PMWindowManager.shared showAttention];
 }
@@ -973,7 +656,6 @@ static BOOL PMRunningUnitTests(void) {
   /* If this is a generic error (like a network error) it's possible to retry.
    Otherewise if it's a Pandora error (with a code listed) there's likely
    nothing we can do about it */
-  [errorButton setHidden:FALSE];
   lastRequest = nil;
   int code = [pandoraCode intValue];
   BOOL manualProxyEnabled = PREF_KEY_INT(ENABLED_PROXY) != PROXY_SYSTEM;
@@ -1025,7 +707,6 @@ static BOOL PMRunningUnitTests(void) {
 
   if (pandoraCode != nil) {
     NSLog(@"[DEBUG] Handling specific error code: %d", code);
-    [errorButton setHidden:TRUE];
 
     switch (code) {
       case INVALID_SYNC_TIME:
@@ -1079,8 +760,6 @@ static BOOL PMRunningUnitTests(void) {
   }
   NSLog(@"[DEBUG] General error handling, showing error view");
   lastRequest = [pandora lastFailedRequest];
-  [self setCurrentView:errorView];
-  [errorLabel setStringValue:err];
   [PMPlayerModel.shared noteError:err];
   [PMWindowManager.shared showAttention];
   [autoRetry invalidate];
@@ -1101,68 +780,11 @@ static BOOL PMRunningUnitTests(void) {
 - (void) handlePandoraLoggedOut: (NSNotification*) notification {
   [stations reset];
   [playback reset];
- // [stations hideDrawer];
- // [history hideDrawer];
   [station editStation:nil];
 
   /* Remove our credentials */
   [self saveUsername:@"" password:@""];
   [auth show];
-}
-
-#pragma mark - User interface validation
-
-/*
-- (BOOL)validateToolbarItem:(NSToolbarItem *)toolbarItem {
-  if (![[self pandora] isAuthenticated]) {
-    return NO;
-  }
-  return YES;
-}
-
- */
-
-/*
-- (BOOL)validateMenuItem:(NSMenuItem *)menuItem {
-  SEL action = [menuItem action];
-
-  if (action == @selector(showHistoryDrawer:) || action == @selector(showStationsDrawer:) || action == @selector(toggleDrawerVisible:)) {
-    if (!self.pandora.isAuthenticated)
-      return NO;
-
-    NSInteger openDrawer = [PREF_KEY_VALUE(OPEN_DRAWER) integerValue];
-    NSCellStateValue state = NSOffState;
-    if (action == @selector(showHistoryDrawer:)) {
-      if (openDrawer == DRAWER_NONE_HIST)
-        state = NSMixedState;
-      else if (openDrawer == DRAWER_HISTORY)
-        state = NSOnState;
-    } else if (action == @selector(showStationsDrawer:)) {
-      if (openDrawer == DRAWER_NONE_STA)
-        state = NSMixedState;
-      else if (openDrawer == DRAWER_STATIONS)
-        state = NSOnState;
-    } else {
-      if (openDrawer == DRAWER_HISTORY || openDrawer == DRAWER_STATIONS)
-        [menuItem setTitle:@"Hide Drawer"];
-      else
-        [menuItem setTitle:@"Show Drawer"];
-    }
-    [menuItem setState:state];
-  }
-
-  return YES;
-}
-
- */
-
-- (void)updateWindowTitle {
-  NSString *debugTitlePrefix = self.debugMode ? DEBUG_MODE_TITLE_PREFIX : @"";
-  if (playback.playing != nil) {
-    [window setTitle:[NSString stringWithFormat:@"%@%@", debugTitlePrefix, playback.playing.name]];
-  } else {
-    [window setTitle:[NSString stringWithFormat:@"%@PandaM", debugTitlePrefix]];
-  }
 }
 
 #pragma mark - Logging facility
@@ -1216,22 +838,6 @@ static BOOL PMRunningUnitTests(void) {
 #endif
       }
     }
-}
-
-#pragma mark - QLPreviewPanelController
-
-- (BOOL)acceptsPreviewPanelControl:(QLPreviewPanel *)panel {
-  return YES;
-}
-
-- (void)beginPreviewPanelControl:(QLPreviewPanel *)panel {
-  panel.dataSource = playback;
-  panel.delegate = playback;
-}
-
-- (void)endPreviewPanelControl:(QLPreviewPanel *)panel {
-  panel.dataSource = nil;
-  panel.delegate = nil;
 }
 
 @end

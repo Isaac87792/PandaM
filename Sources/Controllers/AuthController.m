@@ -4,8 +4,6 @@
 #import "StationsController.h"
 #import "Notifications.h"
 
-#define ROUGH_EMAIL_REGEX @"[^\\s@]+@[^\\s@]+\\.[^\\s@]+"
-
 @implementation AuthController {
   NSString *_pendingUsername;
   NSString *_pendingPassword;
@@ -26,65 +24,20 @@
   return self;
 }
 
-- (void)awakeFromNib {
-  [super awakeFromNib];
-
-  [self.notificationCenter addObserver:self
-                              selector:@selector(handleCredentialFieldDidChange:)
-                                  name:NSControlTextDidChangeNotification
-                                object:username];
-
-  [self.notificationCenter addObserver:self
-                              selector:@selector(handleCredentialFieldDidChange:)
-                                  name:NSControlTextDidChangeNotification
-                                object:password];
-
-  [self updateLoginButtonState];
-}
-
 // Fix: Add dealloc to remove observers
 - (void)dealloc {
   [self.notificationCenter removeObserver:self];
 }
 
-// Fix: Extract login validation logic to separate method
-- (void)updateLoginButtonState {
-  NSPredicate *emailTest = [NSPredicate predicateWithFormat:@"SELF MATCHES %@", ROUGH_EMAIL_REGEX];
-  
-  [login setEnabled:
-   [spinner isHidden] &&
-   [emailTest evaluateWithObject:[username stringValue]] &&
-   ![[password stringValue] isEqualToString:@""]];
-}
-
 - (void)authenticationFailed:(NSNotification*)notification error:(NSString*)err {
-  [spinner setHidden:YES];
-  [spinner stopAnimation:nil];
   [self show];
-  [error setHidden:NO];
-  [errorText setHidden:NO];
-  [errorText setStringValue:err];
   [PMPlayerModel.shared noteSignInNeeded:err];
-  
-  if ([username stringValue] == nil || [[username stringValue] isEqual:@""]) {
-    [username becomeFirstResponder];
-  } else {
-    [password becomeFirstResponder];
-  }
-  
-  // Fix: Use extracted method instead of manually calling controlTextDidChange
-  [self updateLoginButtonState];
 }
 
 - (void) authenticationSucceeded: (NSNotification*) notification {
-  [spinner setHidden:YES];
-  [spinner stopAnimation:nil];
-
   PandaMAppDelegate *delegate = HMSAppDelegate;
   if (_pendingUsername.length > 0 && _pendingPassword.length > 0) {
     [[self credentialStore] saveUsername:_pendingUsername password:_pendingPassword];
-  } else if (![[username stringValue] isEqualToString:@""]) {
-    [[self credentialStore] saveUsername:[username stringValue] password:[password stringValue]];
   }
   _pendingUsername = nil;
   _pendingPassword = nil;
@@ -99,38 +52,15 @@
   [[self pandoraClient] authenticate:user password:pass request:nil];
 }
 
-/* Login button in sheet hit, should authenticate */
-- (IBAction) authenticate: (id) sender {
-  [error setHidden: YES];
-  [errorText setHidden: YES];
-  [spinner setHidden:NO];
-  [spinner startAnimation: sender];
-
-  [[self pandoraClient] authenticate:[username stringValue]
-                            password:[password stringValue]
-                             request:nil];
-  [login setEnabled:NO];
-}
-
-/* Show the authentication view */
+/* Show the sign-in window */
 - (void) show {
-  [HMSAppDelegate setCurrentView:view];
   [PMPlayerModel.shared noteSignInNeeded:nil];
   [PMWindowManager.shared showSignIn];
-  [username becomeFirstResponder];
-  
-  // Fix: Use extracted method instead of manually calling controlTextDidChange
-  [self updateLoginButtonState];
 }
 
 /* Log out the current session */
 - (IBAction) logout: (id) sender {
-  [password setStringValue:@""];
   [[self pandoraClient] logout];
-}
-
-- (void)handleCredentialFieldDidChange:(NSNotification *)obj {
-  [self updateLoginButtonState];
 }
 
 // Fix: Replace deprecated validateMenuItem with validateUserInterfaceItem
