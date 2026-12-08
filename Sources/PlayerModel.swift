@@ -94,6 +94,8 @@ final class PlayerModel: NSObject, ObservableObject {
   @Published private(set) var currentModeID: String?
   @Published private(set) var searchResults: [SearchResult] = []
   @Published private(set) var isSearching = false
+  /// Set by ⌘N; the expanded window's stations pane opens New station.
+  @Published var newStationRequested = false
   @Published private(set) var sortOrder: SortOrder =
     SortOrder(rawValue: UserDefaults.standard.integer(forKey: "sortStations")) ?? .nameAZ
 

@@ -106,9 +106,22 @@ final class WindowManager: NSObject, NSWindowDelegate {
 
   /// Something needs the user's attention (an error): bring a window up.
   @objc func showAttention() {
+    // Before the first sign-in succeeds there is nothing to play: the
+    // sign-in window shows "Can't reach Pandora" with Try again.
+    if !PlayerModel.shared.isSignedIn, PlayerModel.shared.stations.isEmpty {
+      showSignIn()
+      return
+    }
     if compactWindow?.isVisible == true || expandedWindow?.isVisible == true
         || signInWindow?.isVisible == true { return }
     show(lastView)
+  }
+
+  /// ⌘N: opens the expanded window with New station.
+  @objc func newStation() {
+    UserDefaults.standard.set(true, forKey: "pandam.showStationsPane")
+    show(.expanded)
+    PlayerModel.shared.newStationRequested = true
   }
 
   @objc func showSettings() { showSettings(section: nil) }
@@ -169,6 +182,16 @@ final class WindowManager: NSObject, NSWindowDelegate {
     windowMenu.insertItem(toggle, at: 0)
     windowMenu.insertItem(open, at: 0)
 
+    // Pandora › New Station… (⌘N).
+    if let pandoraMenu = NSApp.mainMenu?.item(withTitle: "Pandora")?.submenu,
+       pandoraMenu.item(withTitle: "New Station…") == nil {
+      let item = NSMenuItem(title: "New Station…", action: #selector(menuNewStation(_:)),
+                            keyEquivalent: "n")
+      item.target = self
+      pandoraMenu.insertItem(.separator(), at: 0)
+      pandoraMenu.insertItem(item, at: 0)
+    }
+
     // The app menu's Settings… (⌘,) opens the new Settings window.
     if let appMenu = NSApp.mainMenu?.items.first?.submenu,
        let prefs = appMenu.items.first(where: { $0.keyEquivalent == "," }) {
@@ -179,6 +202,7 @@ final class WindowManager: NSObject, NSWindowDelegate {
   }
 
   @objc private func menuSettings(_ sender: Any?) { showSettings() }
+  @objc private func menuNewStation(_ sender: Any?) { newStation() }
 
   @objc private func menuOpen(_ sender: Any?) { showMainWindow() }
   @objc private func menuToggle(_ sender: Any?) { toggleExpanded() }
