@@ -916,8 +916,6 @@
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)",
-					"\"$(SRCROOT)/Frameworks\"",
-					"$(PROJECT_DIR)/Frameworks",
 				);
 				GCC_PREFIX_HEADER = Sources/ApolloGene_Prefix.pch;
 				HEADER_SEARCH_PATHS = (
@@ -970,8 +968,6 @@
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
 					"$(SRCROOT)",
-					"\"$(SRCROOT)/Frameworks\"",
-					"$(PROJECT_DIR)/Frameworks",
 				);
 				GCC_OPTIMIZATION_LEVEL = s;
 				GCC_PREFIX_HEADER = Sources/ApolloGene_Prefix.pch;
