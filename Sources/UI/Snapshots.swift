@@ -33,6 +33,7 @@ final class Snapshots: NSObject {
   private static func views(_ model: PlayerModel) -> [(String, AnyView)] {
     [
       ("menubar-panel", AnyView(MenuBarPanelView(model: model, openWindow: {}, openSettings: {}))),
+      ("compact", AnyView(CompactPlayerView(model: model, hide: {}, expand: {}, openSettings: {}))),
     ]
   }
 

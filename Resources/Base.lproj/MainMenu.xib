@@ -239,7 +239,7 @@
                                     <action selector="dislike:" target="835" id="885"/>
                                 </connections>
                             </menuItem>
-                            <menuItem title="Skip to Next Song" keyEquivalent="e" id="876">
+                            <menuItem title="Skip to Next Song" keyEquivalent="" id="876">
                                 <connections>
                                     <action selector="next:" target="835" id="883"/>
                                 </connections>
@@ -320,7 +320,7 @@
             </items>
             <point key="canvasLocation" x="162" y="496"/>
         </menu>
-        <window title="PandaM" separatorStyle="line" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" hasShadow="NO" releasedWhenClosed="NO" frameAutosaveName="Preferences" animationBehavior="default" tabbingMode="disallowed" toolbarStyle="expanded" id="371" userLabel="Main Window" customClass="PandaMMainWindow">
+        <window title="PandaM" separatorStyle="line" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" hasShadow="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" frameAutosaveName="Preferences" animationBehavior="default" tabbingMode="disallowed" toolbarStyle="expanded" id="371" userLabel="Main Window" customClass="PandaMMainWindow">
             <windowStyleMask key="styleMask" titled="YES" closable="YES" miniaturizable="YES" resizable="YES"/>
             <rect key="contentRect" x="300" y="434" width="314" height="284"/>
             <rect key="screenRect" x="0.0" y="0.0" width="1440" height="900"/>

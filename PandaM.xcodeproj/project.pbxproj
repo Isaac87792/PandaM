@@ -80,6 +80,7 @@
 		CC02A6E23FE8708311DB8CC6 /* MenuBarPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC02A6E23FE8708311DB8CC6 /* MenuBarPanel.swift */; };
 		C7B06C1806380D8E8020DD07 /* WindowManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7B06C1806380D8E8020DD07 /* WindowManager.swift */; };
 		C827AF7529A1E20A887EDB6A /* Snapshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = B827AF7529A1E20A887EDB6A /* Snapshots.swift */; };
+		C1A0157B2978CFD4869D1C18 /* CompactPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A0157B2978CFD4869D1C18 /* CompactPlayer.swift */; };
 		A1B2C3D4E5F6071829304A02 /* PlayerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A01 /* PlayerModel.swift */; };
 		A1B2C3D4E5F6071829304A05 /* LegacyMigration.m in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6071829304A04 /* LegacyMigration.m */; };
 		FA85E72E13347A64005C96B8 /* PandaMAppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 256AC3D90F4B6AC300CF3369 /* PandaMAppDelegate.m */; };
@@ -143,6 +144,7 @@
 		BC02A6E23FE8708311DB8CC6 /* MenuBarPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/MenuBarPanel.swift; sourceTree = "<group>"; };
 		B7B06C1806380D8E8020DD07 /* WindowManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/WindowManager.swift; sourceTree = "<group>"; };
 		B827AF7529A1E20A887EDB6A /* Snapshots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/Snapshots.swift; sourceTree = "<group>"; };
+		B1A0157B2978CFD4869D1C18 /* CompactPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/CompactPlayer.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6071829304A01 /* PlayerModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerModel.swift; sourceTree = "<group>"; };
 		A1B2C3D4E5F6071829304A04 /* LegacyMigration.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = LegacyMigration.m; sourceTree = "<group>"; };
 		A1B2C3D4E5F6071829304A06 /* LegacyMigration.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LegacyMigration.h; sourceTree = "<group>"; };
@@ -328,6 +330,7 @@
 				256AC3D80F4B6AC300CF3369 /* PandaMAppDelegate.h */,
 				256AC3D90F4B6AC300CF3369 /* PandaMAppDelegate.m */,
 				A1B2C3D4E5F6071829304A01 /* PlayerModel.swift */,
+				B1A0157B2978CFD4869D1C18 /* CompactPlayer.swift */,
 				B827AF7529A1E20A887EDB6A /* Snapshots.swift */,
 				B7B06C1806380D8E8020DD07 /* WindowManager.swift */,
 				BC02A6E23FE8708311DB8CC6 /* MenuBarPanel.swift */,
@@ -768,6 +771,7 @@
 				FA560C511331701E00215F71 /* ImageLoader.m in Sources */,
 				FA85E72E13347A64005C96B8 /* PandaMAppDelegate.m in Sources */,
 				A1B2C3D4E5F6071829304A02 /* PlayerModel.swift in Sources */,
+				C1A0157B2978CFD4869D1C18 /* CompactPlayer.swift in Sources */,
 				C827AF7529A1E20A887EDB6A /* Snapshots.swift in Sources */,
 				C7B06C1806380D8E8020DD07 /* WindowManager.swift in Sources */,
 				CC02A6E23FE8708311DB8CC6 /* MenuBarPanel.swift in Sources */,

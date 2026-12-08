@@ -1,4 +1,5 @@
 #import "AuthController.h"
+#import "PandaM-Swift.h"
 #import "PlaybackController.h"
 #import "StationsController.h"
 #import "Notifications.h"
@@ -60,6 +61,7 @@
   [error setHidden:NO];
   [errorText setHidden:NO];
   [errorText setStringValue:err];
+  [PMPlayerModel.shared noteSignInNeeded:err];
   
   if ([username stringValue] == nil || [[username stringValue] isEqual:@""]) {
     [username becomeFirstResponder];
@@ -100,6 +102,8 @@
 /* Show the authentication view */
 - (void) show {
   [HMSAppDelegate setCurrentView:view];
+  [PMPlayerModel.shared noteSignInNeeded:nil];
+  [HMSAppDelegate activate:nil];
   [username becomeFirstResponder];
   
   // Fix: Use extracted method instead of manually calling controlTextDidChange

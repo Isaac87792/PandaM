@@ -138,7 +138,7 @@ static BOOL PMRunningUnitTests(void) {
 - (BOOL) applicationShouldHandleReopen:(NSApplication *)theApplication
                     hasVisibleWindows:(BOOL)flag {
   if (!flag) {
-    [window makeKeyAndOrderFront:nil];
+    [PMWindowManager.shared showMainWindow];
   }
 
   return YES;
@@ -198,6 +198,7 @@ static BOOL PMRunningUnitTests(void) {
 
 - (void) showLoader {
   [self setCurrentView:loadingView];
+  [PMPlayerModel.shared noteLoading];
   [loadingIcon startAnimation:nil];
 }
 
@@ -375,6 +376,7 @@ static BOOL PMRunningUnitTests(void) {
   [playback prepareFirst];
 
   [self updateAlwaysOnTop:nil];
+  [PMWindowManager.shared showLaunchWindow];
 }
 
 // Required for macOS 10.15+ (Catalina and later)
@@ -510,6 +512,7 @@ static BOOL PMRunningUnitTests(void) {
   } else {
     [[self window] setLevel:NSNormalWindowLevel];
   }
+  [PMWindowManager.shared applyAlwaysOnTop];
 }
 
 - (IBAction) activate:(id)sender {
@@ -936,7 +939,8 @@ static BOOL PMRunningUnitTests(void) {
   }
 
   [errorLabel setStringValue:err ?: @"Stream error"];
-  [window orderFront:nil];
+  [PMPlayerModel.shared noteError:err ?: @"Stream error"];
+  [PMWindowManager.shared showAttention];
 }
 
 - (void) handlePandoraError: (NSNotification*) notification {
@@ -1075,7 +1079,8 @@ static BOOL PMRunningUnitTests(void) {
   lastRequest = [pandora lastFailedRequest];
   [self setCurrentView:errorView];
   [errorLabel setStringValue:err];
-  [window orderFront:nil];
+  [PMPlayerModel.shared noteError:err];
+  [PMWindowManager.shared showAttention];
   [autoRetry invalidate];
 
   // From the unofficial Pandora API documentation ( http://6xq.net/playground/pandora-apidoc/json/errorcodes/ ):

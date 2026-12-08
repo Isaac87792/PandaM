@@ -36,6 +36,15 @@ final class PlayerModel: NSObject, ObservableObject {
     case none, liked, disliked
   }
 
+  /// Where the app is, apart from what is playing.
+  enum Status: Equatable {
+    case starting
+    case loading
+    case signInNeeded(String?)
+    case error(String)
+    case ready
+  }
+
   struct StationInfo: Equatable, Identifiable {
     let id: String          // Pandora station token
     let name: String
@@ -54,6 +63,7 @@ final class PlayerModel: NSObject, ObservableObject {
   @Published private(set) var recentlyPlayed: [Track] = []
   @Published private(set) var isSignedIn = false
   @Published private(set) var volume: Int = 0
+  @Published private(set) var status: Status = .starting
 
   private var started = false
   private var progressTimer: Timer?
@@ -102,7 +112,38 @@ final class PlayerModel: NSObject, ObservableObject {
 
   // Notifications may arrive on any thread; state is only touched on main.
   @objc nonisolated private func coreDidChange(_ note: Notification) {
-    Task { @MainActor in self.refreshAll() }
+    let name = note.name
+    Task { @MainActor in
+      if name == .StationDidPlaySong || name == .PandoraDidLoadStations
+          || name == .PandoraDidAuthenticate || name == NSNotification.Name(ASNewSongPlaying) {
+        self.status = .ready
+      }
+      if name == .PandoraDidLogOut { self.status = .signInNeeded(nil) }
+      self.refreshAll()
+    }
+  }
+
+  // MARK: Status reported by the app delegate
+
+  @objc func noteLoading() {
+    if case .ready = status, track != nil { return }   // keep playing view
+    status = .loading
+  }
+
+  @objc func noteError(_ message: String) { status = .error(message) }
+
+  @objc func noteSignInNeeded(_ message: String?) { status = .signInNeeded(message) }
+
+  @objc func noteReady() { status = .ready }
+
+  /// The line shown where a song title would be when nothing is playing.
+  var statusTitle: String {
+    switch status {
+    case .starting, .loading: return "Signing in…"
+    case .signInNeeded: return "Not signed in"
+    case .error: return "Can't reach Pandora"
+    case .ready: return stations.isEmpty ? "Loading stations…" : "Pick a station"
+    }
   }
 
   @objc private func tick() {
@@ -179,6 +220,22 @@ final class PlayerModel: NSObject, ObservableObject {
   func like() { appDelegate?.playback?.like(nil) }
   func dislike() { appDelegate?.playback?.dislike(nil) }
   func tired() { appDelegate?.playback?.tired(nil) }
+
+  /// Resends the request that failed (Try again).
+  func retry() {
+    status = .loading
+    appDelegate?.retry(nil)
+  }
+
+  func openSongInPandora() {
+    if let url = track?.titleURL { NSWorkspace.shared.open(url) }
+  }
+
+  func copySongName() {
+    guard let t = track else { return }
+    NSPasteboard.general.clearContents()
+    NSPasteboard.general.setString("\(t.title) — \(t.artist)", forType: .string)
+  }
 
   func setVolume(_ value: Int) {
     appDelegate?.playback?.setIntegerVolume(value)
