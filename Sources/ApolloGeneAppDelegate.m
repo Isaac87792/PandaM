@@ -20,6 +20,7 @@
 #import "StationController.h"
 #import "StationsController.h"
 #import "Notifications.h"
+#import "ApolloGene-Swift.h"
 
 // strftime_l()
 #include <xlocale.h>
@@ -310,6 +311,9 @@ static void DummyPacketsProc(void *inClientData,
 
   [notificationCenter addObserver:self selector:@selector(playbackArtworkChanged:)
                              name:PlaybackArtworkDidChangeNotification object:playback];
+
+  // The new SwiftUI interface's shared state; it only listens to the core.
+  [PMPlayerModel.shared start];
 
   // See http://developer.apple.com/mac/library/qa/qa2004/qa1340.html
   [[[NSWorkspace sharedWorkspace] notificationCenter] addObserver: self
