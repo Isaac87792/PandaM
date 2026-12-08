@@ -2,18 +2,12 @@
 #import "Pandora/Station.h"
 #import "PlaybackController.h"
 #import "PreferencesController.h"
-#import "StationController.h"
 #import "StationsController.h"
 #import "Notifications.h"
 
-#define SORT_NAME 0
-#define SORT_DATE 1
-
 @interface StationsController ()
-@property (nonatomic, assign) BOOL hasPresentedStationsView;
-- (void)presentStationsChooser;
-- (void)updateSortControl;
-- (void)applySortMode:(NSInteger)sortMode;
+- (void)sortStations;
+- (BOOL)playSavedStation;
 @end
 
 @implementation StationsController
@@ -27,54 +21,15 @@
 
   [[NSNotificationCenter defaultCenter]
     addObserver:self
-    selector:@selector(searchResultsLoaded:)
-    name:PandoraDidLoadSearchResultsNotification
-    object:nil];
-  [[NSNotificationCenter defaultCenter]
-    addObserver:self
-    selector:@selector(genreStationsLoaded:)
-    name:PandoraDidLoadGenreStationsNotification
-    object:nil];
-
-  [[NSNotificationCenter defaultCenter]
-    addObserver:self
     selector:@selector(stationCreated:)
     name:PandoraDidCreateStationNotification
-    object:nil];
-
-  [[NSNotificationCenter defaultCenter]
-    addObserver:self
-    selector:@selector(stationRemoved:)
-    name:PandoraDidDeleteStationNotification
-    object:nil];
-  [[NSNotificationCenter defaultCenter]
-    addObserver:self
-    selector:@selector(stationRemoved:)
-    name:PandoraDidLogOutNotification
-    object:nil];
-
-  [[NSNotificationCenter defaultCenter]
-    addObserver:self
-    selector:@selector(stationRenamed:)
-    name:PandoraDidDeleteFeedbackNotification
     object:nil];
 
   return self;
 }
 
-// Replace the deprecated validateMenuItem: with validateUserInterfaceItem:
 - (BOOL)validateUserInterfaceItem:(id<NSValidatedUserInterfaceItem>)item {
-  if (![[self pandora] isAuthenticated]) {
-    return NO;
-  }
-  
-  SEL action = [item action];
-  if (action == @selector(editSelected:) || action == @selector(deleteSelected:)) {
-    Station *s = [self selectedStation];
-    if (s == nil || s.isQuickMix) return NO;
-  }
-
-  return YES;
+  return [[self pandora] isAuthenticated];
 }
 
 #pragma mark - Miscellaneous helpers
@@ -87,42 +42,8 @@
   return [[HMSAppDelegate playback] playing];
 }
 
-- (Station*) selectedStation {
-  NSInteger row = [stationsTable selectedRow];
-
-  if (row < 0 || (unsigned) row >= [[[self pandora] stations] count]) {
-    return nil;
-  }
-
-  return [[self pandora] stations][row];
-}
-
-- (void) showDrawer {
-  [stationsScrollView setHidden:NO];
-  [self focus];
-  //NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-  //NSSize s;
-  //s.height = 100;
-  //s.width = [defaults integerForKey:DRAWER_WIDTH];
-  //[stations open];
-  //[stations setContentSize:s];
-  //[self focus];
-}
-
-- (void) hideDrawer {
-  [stationsScrollView setHidden:YES];
-//  [stations close];
-}
-
 - (void) reset {
-  [stationsRefreshing setHidden:YES];
-  [stationsRefreshing stopAnimation:nil];
   [[NSUserDefaults standardUserDefaults] removeObjectForKey:LAST_STATION_KEY];
-}
-
-- (void) focus {
-  [[stationsScrollView window] makeFirstResponder:stationsTable];
-//  [[stations parentWindow] makeFirstResponder:stationsTable];
 }
 
 - (int) stationIndex:(Station *)station {
@@ -137,19 +58,6 @@
     }
   }
   return -1;
-}
-
-/* Selects a station in the stations menu */
-- (void) selectStation: (Station*) station {
-  int index = [self stationIndex:station];
-
-  if (index >= 0) {
-    [stationsTable
-     selectRowIndexes:[NSIndexSet indexSetWithIndex:index]
-     byExtendingSelection:NO];
-    [stationsTable scrollRowToVisible:index];
-    [self tableViewSelectionDidChange:nil];
-  }
 }
 
 /* Play the last saved station from the last launch */
@@ -190,7 +98,6 @@
           [last setRadio:[self pandora]];
         }
       }
-        [self selectStation: last];
         [[HMSAppDelegate playback] playStation:last];
         return;
       }];
@@ -198,182 +105,19 @@
       return YES;
     }
   }
-  [self selectStation: last];
   [[HMSAppDelegate playback] playStation:last];
   return YES;
-}
-
-#pragma mark - NSDrawerDelegate
-
-//- (NSSize) drawerWillResizeContents:(NSDrawer*) drawer toSize:(NSSize) size {
-//  NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-//  [defaults setInteger:size.width forKey:DRAWER_WIDTH];
-//  return size;
-//}
-
-//- (void)drawerWillClose:(NSNotification *)notification {
-//  PREF_KEY_SET_INT(OPEN_DRAWER, DRAWER_NONE_STA);
-//}
-
-#pragma mark - NSTableViewDataSource protocol
-
-- (NSInteger)numberOfRowsInTableView:(NSTableView *)aTableView {
-  return [[[self pandora] stations] count];
-}
-
-- (id)tableView:(NSTableView *)aTableView
-    objectValueForTableColumn:(NSTableColumn *)aTableColumn
-    row:(NSInteger)rowIndex {
-
-  NSArray *st = [[self pandora] stations];
-  if ((NSUInteger) rowIndex >= [st count]) { return nil; }
-  Station *s = st[rowIndex];
-  if ([[aTableColumn identifier] isEqual:@"image"]) {
-    if ([s isEqual:[self playingStation]]) {
-      static NSImage *playingImage;
-      if (playingImage == nil) {
-        playingImage = [[NSImage imageNamed:@"volume_up"] copy];
-        [playingImage setTemplate:YES];
-      }
-      return playingImage;
-    }
-
-    return nil;
-  }
-
-  return [s name];
-}
-
-#pragma mark - NSTableViewDelegate protocol
-
-- (BOOL)tableView:(NSTableView *)tableView shouldTypeSelectForEvent:(NSEvent *)event withCurrentSearchString:(NSString *)searchString {
-  if (searchString == nil && [[event characters] isEqualToString:@" "]) {
-    [[HMSAppDelegate playback] playpause:nil];
-  }
-  
-  return YES;
-}
-
-- (void)tableViewSelectionDidChange:(NSNotification *)notification {
-  Station *s = [self selectedStation];
-
-  BOOL editableStationSelected = (s != nil && !s.isQuickMix);
-  [editStationButton setEnabled:editableStationSelected];
-  [deleteStationButton setEnabled:editableStationSelected];
-  [playStationButton setEnabled:(s != nil)];
-}
-
-#pragma mark -  NSOutlineViewDataSource protocol
-
-- (id)outlineView:(NSOutlineView*)oview child:(NSInteger)index ofItem:(id)item {
-  if (oview == results) {
-    if (item == nil) {
-      return [[lastResults allKeys] sortedArrayUsingSelector:@selector(compare:)][index];
-    }
-
-    return lastResults[item][index];
-  }
-
-  if (item == nil) {
-    return genreResults[index];
-  }
-  return item[@"stations"][index];
-}
-
-- (BOOL)outlineView:(NSOutlineView *)outlineView isItemExpandable:(id)item {
-  if (outlineView == results) {
-    return lastResults[item] != nil;
-  } else {
-    return item[@"categoryName"] != nil;
-  }
-}
-
-- (NSInteger)outlineView:(NSOutlineView*)oview numberOfChildrenOfItem:(id)item {
-  if (oview == results) {
-    if (item == nil) {
-      return [[lastResults allKeys] count];
-    }
-
-    return [lastResults[item] count];
-  }
-
-  if (item == nil) {
-    return [genreResults count];
-  }
-  return [item[@"stations"] count];
-}
-
-- (id)outlineView:(NSOutlineView *)outlineView
-  objectValueForTableColumn:(NSTableColumn *)tableColumn byItem:(id)item {
-  if (outlineView == results) {
-    if ([item isKindOfClass:[NSString class]]) {
-      return item;
-    }
-    Station *s = item;
-    return [s name];
-  }
-
-  NSString *str = item[@"categoryName"];
-  if (str != nil) return str;
-  return item[@"stationName"];
-}
-
-#pragma mark - NSOutlineViewDelegate
-- (BOOL)outlineView:(NSOutlineView *)outlineView isGroupItem:(id)item {
-  if (outlineView == results)
-    return [item isKindOfClass:[NSString class]];
-  else if (outlineView == genres)
-    return [item isKindOfClass:[NSDictionary class]] && item[@"categoryName"] != nil;
-  return NO;
-}
-
-- (BOOL)outlineView:(NSOutlineView *)outlineView shouldSelectItem:(id)item {
-  return ![self outlineView:outlineView isGroupItem:item];
-}
-
-- (void)outlineViewSelectionDidChange:(NSNotification *)notification {
-  NSOutlineView *outlineView = [notification object];
-  [[outlineView target] setEnabled:[outlineView selectedRow] != -1];
 }
 
 #pragma mark - Other callbacks
 
 - (void) stationCreated: (NSNotification*) not {
   Station *s = [not userInfo][@"station"];
-  [HMSAppDelegate closeNewStationSheet];
-
-  [searchSpinner setHidden:YES];
-  [searchSpinner stopAnimation:nil];
-  [genreSpinner setHidden:YES];
-  [genreSpinner stopAnimation:nil];
-  [stationsTable reloadData];
-  [self selectStation:s];
   [[HMSAppDelegate playback] playStation:s];
 }
 
-- (void) stationRemoved: (NSNotification*) not {
-  [stationsRefreshing setHidden:YES];
-  [stationsRefreshing stopAnimation:nil];
-  [stationsTable deselectAll:nil];
-  [stationsTable reloadData];
-
-  if ([not.name isEqualToString:PandoraDidLogOutNotification]) {
-    self.hasPresentedStationsView = NO;
-  }
-}
-
-- (void) stationRenamed: (NSNotification*) not {
-  [stationsTable reloadData];
-}
-
 - (void) sortStations {
-  Pandora *p = [self pandora];
-  Station *selected = [self selectedStation];
-  [p sortStations:PREF_KEY_INT(SORT_STATIONS)];
-  if (selected != nil) {
-    [self selectStation:selected];
-  }
-  [stationsTable reloadData];
+  [[self pandora] sortStations:PREF_KEY_INT(SORT_STATIONS)];
 }
 
 /* Called whenever stations finish loading from pandora */
@@ -391,93 +135,13 @@
   }
 
   [self sortStations];
-  [stationsTable reloadData];
 
-  [stationsRefreshing setHidden:YES];
-  [stationsRefreshing stopAnimation:nil];
-
-  BOOL hasActiveStation = ([self playingStation] != nil);
-  if (!hasActiveStation) {
-    hasActiveStation = [self playSavedStation];
-  }
-
-  if (!hasActiveStation) {
-    [self presentStationsChooser];
-  }
-  [self showDrawer];
-
-  [self updateSortControl];
-}
-
-- (void)updateSortControl {
-  BOOL isAscending = YES;
-  NSInteger selectedSegment = SORT_DATE;
-  NSInteger otherSegment = SORT_NAME;
-  switch (PREF_KEY_INT(SORT_STATIONS)) {
-    case SORT_NAME_DSC:
-      isAscending = NO;
-    case SORT_NAME_ASC:
-      selectedSegment = SORT_NAME;
-      otherSegment = SORT_DATE;
-      break;
-
-    case SORT_DATE_DSC:
-      isAscending = NO;
-    case SORT_DATE_ASC:
-    default:
-      selectedSegment = SORT_DATE;
-      otherSegment = SORT_NAME;
-      break;
-  }
-  [sort setSelectedSegment:selectedSegment];
-  [sort setImage:nil forSegment:otherSegment];
-  [sort setImage:
-   [NSImage imageNamed:isAscending ? @"NSAscendingSortIndicator" : @"NSDescendingSortIndicator"] forSegment:selectedSegment];
-}
-
-- (void)applySortMode:(NSInteger)sortMode {
-  PREF_KEY_SET_INT(SORT_STATIONS, sortMode);
-  [self sortStations];
-  [self updateSortControl];
-}
-
-/* Called whenever search results are received */
-- (void) searchResultsLoaded: (NSNotification*) not {
-  if (![not.object isEqualToString:[search stringValue]])
-    return;
-
-  lastResults = [not userInfo];
-
-  [searchSpinner setHidden:YES];
-  [searchSpinner stopAnimation:nil];
-  [results reloadData];
-
-  for (NSString *string in [lastResults allKeys]) {
-    if ([lastResults[string] count] > 0) {
-      [results expandItem:string];
-    } else {
-      [results collapseItem:string];
-    }
+  if ([self playingStation] == nil) {
+    [self playSavedStation];
   }
 }
 
-- (void) genreStationsLoaded: (NSNotification*) not {
-  NSArray *categories = [not userInfo][@"categories"];
-  NSMutableArray *mutableCategories = [[NSMutableArray alloc] initWithCapacity:[categories count]];
-  for (NSDictionary *category in categories) {
-    NSMutableDictionary *mutableCategory = [category mutableCopy];
-    mutableCategory[@"stations"] = [category[@"stations"] sortedArrayUsingComparator:^NSComparisonResult(id  _Nonnull s1, id  _Nonnull s2) {
-      return [s1[@"stationName"] localizedStandardCompare:s2[@"stationName"]];
-    }];
-    [mutableCategories addObject:[mutableCategory copy]];
-  }
-  genreResults = [mutableCategories copy];
-  [genres reloadData];
-  [genreSpinner stopAnimation:nil];
-  [genreSpinner setHidden:YES];
-}
-
-#pragma mark - Callbacks for IBActions and such
+#pragma mark - Actions
 
 /* Called after the user has authenticated */
 - (void) show {
@@ -485,142 +149,9 @@
   [self refreshList:nil];
 }
 
-/* Callback for when the play button is hit for a station */
-- (IBAction)playSelected: (id)sender {
-  Station *selected = [self selectedStation];
-
-  if (selected == nil) {
-    return;
-  }
-
-  [self selectStation:selected];
-  [[HMSAppDelegate playback] playStation:selected];
-  [stationsTable reloadData];
-}
-
-/* Callback for when the refresh stations button is hit */
+/* Asks Pandora for the station list again (the Reload menu item) */
 - (IBAction)refreshList: (id)sender {
-  [stationsRefreshing setHidden:NO];
-  [stationsRefreshing startAnimation:nil];
   [[self pandora] fetchStations];
-}
-
-/* Callback for when the add station button is hit */
-- (IBAction)addStation: (id)sender {
-  [search setStringValue:@""];
-  lastResults = @{};
-  [results reloadData];
-  [HMSAppDelegate showNewStationSheet];
-  [search becomeFirstResponder];
-  [[self pandora] fetchGenreStations];
-  [genreSpinner startAnimation:nil];
-  [genreSpinner setHidden:NO];
-}
-
-- (void)presentStationsChooser {
-  [HMSAppDelegate setCurrentView:chooseStationView];
-  self.hasPresentedStationsView = YES;
-}
-
-/* Callback for the search box on the create sheet */
-- (IBAction)search: (id)sender {
-  [errorIndicator setHidden:YES];
-  [searchSpinner setHidden:NO];
-  [searchSpinner startAnimation:nil];
-
-  [[self pandora] search:[search stringValue]];
-}
-
-/* Callback for the cancel button is hit on the create sheet */
-- (IBAction)cancelCreateStation: (id)sender {
-  [HMSAppDelegate closeNewStationSheet];
-}
-
-/* Callback for the create button on the create sheet */
-- (IBAction)createStation: (id)sender {
-  [errorIndicator setHidden:YES];
-  id item = [results itemAtRow:[results selectedRow]];
-
-  if (![item isKindOfClass:[PandoraSearchResult class]]) {
-    [errorIndicator setHidden:NO];
-    return;
-  }
-
-  PandoraSearchResult *result = item;
-
-  [searchSpinner setHidden:NO];
-  [searchSpinner startAnimation:nil];
-
-  [[self pandora] createStation:[result value]];
-}
-
-/* Callback for creating a station by genre */
-- (IBAction) createStationGenre:(id)sender {
-  id item = [genres itemAtRow:[genres selectedRow]];
-  NSString *token = item[@"stationToken"];
-  if (token == nil) return;
-
-  [genreSpinner setHidden:NO];
-  [genreSpinner startAnimation:nil];
-  [[self pandora] createStation:token];
-}
-
-/* Callback for the delete button on the stations drawer */
-- (IBAction)deleteSelected: (id)sender {
-  Station *selected = [self selectedStation];
-
-  if (selected == nil || selected.isQuickMix) {
-    return;
-  }
-
-  NSAlert *alert = [NSAlert new];
-  alert.messageText = [NSString stringWithFormat:@"Are you sure you want to permanently delete the station “%@”?", selected.name];
-  [alert addButtonWithTitle:@"Cancel"];
-  [alert addButtonWithTitle:@"Delete"];
-  alert.alertStyle = NSAlertStyleWarning;
-  alert.icon = [NSImage imageNamed:@"error_icon"];
-
-  [alert beginSheetModalForWindow:[HMSAppDelegate window] completionHandler:^(NSModalResponse returnCode) {
-    if (returnCode != NSAlertSecondButtonReturn) // Delete (non-default)
-      return;
-    
-    if ([selected isEqual:[self playingStation]]) {
-      PandaMAppDelegate *delegate = HMSAppDelegate;
-      [[delegate playback] playStation:nil];
-    }
-    
-    [self->stationsRefreshing setHidden:NO];
-    [self->stationsRefreshing startAnimation:nil];
-    [[self pandora] removeStation:[selected token]];
-  }];
-}
-
-- (IBAction)editSelected:(id)sender {
-  Station *s = [self selectedStation];
-  if (s == nil || s.isQuickMix) return;
-  StationController *c = [HMSAppDelegate station];
-  [c editStation:s];
-}
-
-- (IBAction) toggleSort:(id)sender {
-  NSInteger cur = PREF_KEY_INT(SORT_STATIONS);
-  switch ([sender selectedSegment]) {
-    case SORT_NAME:
-      cur = (cur == SORT_NAME_ASC) ? SORT_NAME_DSC : SORT_NAME_ASC;
-      break;
-    case SORT_DATE:
-      cur = (cur == SORT_DATE_ASC) ? SORT_DATE_DSC : SORT_DATE_ASC;
-      break;
-  }
-  [self applySortMode:cur];
-}
-
-- (IBAction)sortStationsByName:(id)sender {
-  [self applySortMode:SORT_NAME_ASC];
-}
-
-- (IBAction)sortStationsByDate:(id)sender {
-  [self applySortMode:SORT_DATE_ASC];
 }
 
 @end

@@ -5,6 +5,7 @@
 #import "Station.h"
 
 @interface HistoryController (Testing)
+- (void)loadSavedSongsFromPath:(NSString *)path;
 - (NSArray<Song *> *)decodeSavedSongsFromData:(NSData *)data path:(NSString *)path;
 @end
 
@@ -146,6 +147,32 @@
   XCTAssertEqual(decodedURLs.count, 0);
 
   [Station removeStation:decoded];
+}
+
+- (void)testHistoryControllerLoadsSavedSongsAfterTheOnesPlayedThisTime {
+  HistoryController *controller = [[HistoryController alloc] init];
+  controller.songs = [NSMutableArray arrayWithObject:[self sampleSongWithToken:@"new" playDateOffset:300]];
+  NSArray<Song *> *saved = @[[self sampleSongWithToken:@"old1" playDateOffset:100],
+                             [self sampleSongWithToken:@"old2" playDateOffset:200]];
+  NSData *data = [NSKeyedArchiver archivedDataWithRootObject:saved
+                                       requiringSecureCoding:YES
+                                                       error:nil];
+  NSString *path = [NSTemporaryDirectory() stringByAppendingPathComponent:
+                    [NSString stringWithFormat:@"history-%@.archive", NSUUID.UUID.UUIDString]];
+  XCTAssertTrue([data writeToFile:path atomically:YES]);
+
+  [controller loadSavedSongsFromPath:path];
+
+  NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:5];
+  while (controller.songs.count < 3 && [deadline timeIntervalSinceNow] > 0) {
+    [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+  }
+  [[NSFileManager defaultManager] removeItemAtPath:path error:nil];
+
+  XCTAssertEqual(controller.songs.count, 3U);
+  XCTAssertEqualObjects([controller.songs[0] token], @"new");
+  XCTAssertEqualObjects([controller.songs[1] token], @"old1");
+  XCTAssertEqualObjects([controller.songs[2] token], @"old2");
 }
 
 @end

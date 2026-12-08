@@ -1,12 +1,10 @@
 #import <Cocoa/Cocoa.h>
-#import <Quartz/Quartz.h>
 
 #import "Pandora/Station.h"
 #import "Integration/Scrobbler.h"
 
 @class Song;
 @class MPRemoteCommandCenter;
-@class PlaybackSplitView;
 
 @protocol PlaybackStationModeService <NSObject>
 - (BOOL)isAuthenticated;
@@ -14,53 +12,12 @@
 - (BOOL)setMode:(NSString *)modeIdentifier forStation:(Station *)station;
 @end
 
-@interface PlaybackController : NSObject <QLPreviewPanelDataSource, QLPreviewPanelDelegate, QLPreviewItem, NSUserInterfaceValidations> {
-  IBOutlet NSProgressIndicator *songLoadingProgress;
-
-  IBOutlet NSView *playbackView;
-
-  //new explanation
-  IBOutlet NSTextField *explanationLabel;
-  
-  IBOutlet NSMenu *songContextMenu;  // Add this
-
-  
-  // Song view items
-  IBOutlet NSTextField *songLabel;
-  IBOutlet NSTextField *artistLabel;
-  IBOutlet NSTextField *albumLabel;
-  IBOutlet NSTextField *progressLabel;
-  IBOutlet NSButton *art;
-  IBOutlet NSSlider *playbackProgress;
-  IBOutlet NSProgressIndicator *artLoading;
-  IBOutlet NSTextField *stationModeLabel;
-  IBOutlet NSMenu *stationModesMenu;
-  IBOutlet NSMenuItem *stationModesMenuItem;
-  IBOutlet NSStackView *songStack;
-  IBOutlet NSScrollView *stationsPanel;
-  IBOutlet NSStackView *historyPanel;
-  PlaybackSplitView *playbackSplitView;
-
-  // Playback related items
-  IBOutlet NSToolbarItem *like;
-  IBOutlet NSToolbarItem *dislike;
-  IBOutlet NSToolbarItem *playpause;
-  IBOutlet NSToolbarItem *nextSong;
-  IBOutlet NSToolbarItem *tiredOfSong;
-  IBOutlet NSToolbarItem *songInfoToolbarItem;
-  IBOutlet NSSlider *volume;
-  IBOutlet NSToolbar *toolbar;
-
-  NSButton *stationsTitlebarButton;
-  NSButton *historyTitlebarButton;
-  NSTextField *titlebarTitleLabel;
-
+@interface PlaybackController : NSObject <NSUserInterfaceValidations> {
   NSTimer *progressUpdateTimer;
   BOOL scrobbleSent;
   NSString *lastImgSrc;
   NSData *lastImg;
-  BOOL stationsPanelVisible;
-  BOOL historyPanelVisible;
+  NSInteger volumeLevel;
   id<PlaybackStationModeService> _stationModeService;
 }
 
@@ -77,12 +34,9 @@
 + (void) setPlayOnStart: (BOOL)play;
 + (BOOL) playOnStart;
 
-//- (void) applicationOpened;
-
 - (void) reset;
 - (void) playStation: (Station*) station;
 - (BOOL) saveState;
-- (void) show;
 - (void) prepareFirst;
 
 - (BOOL) play;
@@ -103,18 +57,7 @@
 - (IBAction)dislike: (id) sender;
 - (IBAction)tired: (id) sender;
 - (IBAction)selectStationMode:(id)sender;
-- (IBAction)toggleSongInfo:(id)sender;
-- (IBAction)loadMore: (id)sender;
-- (IBAction)songURL: (id)sender;
-- (IBAction)artistURL: (id)sender;
-- (IBAction)albumURL: (id)sender;
-- (IBAction)volumeChanged: (id)sender;
 - (IBAction)increaseVolume:(id)sender;
 - (IBAction)decreaseVolume:(id)sender;
-- (IBAction)quickLookArt:(id)sender;
-- (void)toggleStationsPanel;
-- (void)toggleHistoryPanel;
-- (void)showStationsPanel;
-- (void)showHistoryPanel;
 
 @end

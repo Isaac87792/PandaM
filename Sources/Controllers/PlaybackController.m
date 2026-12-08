@@ -16,34 +16,10 @@
 #import "StationsController.h"
 #import "PreferencesController.h"
 #import "Notifications.h"
-#import "Views/PlaybackSplitView.h"
 
 BOOL playOnStart = YES;
 
-static const CGFloat PandaMSongDetailsHorizontalPadding = 10.0;
-static const CGFloat PandaMSongDetailsBottomPadding = 8.0;
-static const CGFloat PandaMSongDetailsSpacing = 4.0;
-
-@interface NSToolbarItem ()
-- (void)_setAllPossibleLabelsToFit:(NSArray *)toolbarItemLabels;
-@end
-
 @interface PlaybackController ()
-- (void)configurePlaybackToolbarImages;
-- (void)configureTitlebarSidebarControlsForWindow:(NSWindow *)window;
-- (NSButton *)titlebarButtonWithSystemSymbol:(NSString *)symbolName
-                                       label:(NSString *)label
-                                     toolTip:(NSString *)toolTip
-                                      action:(SEL)action;
-- (void)toggleStationsPanelFromTitlebar:(id)sender;
-- (void)toggleHistoryPanelFromTitlebar:(id)sender;
-- (void)updateTitlebarSidebarToolTips;
-- (void)restoreSongInfoVisibility;
-- (void)updateSongInfoToolbarItem;
-- (void)configureSongDetailsLayout;
-- (void)configurePlaybackSplitView;
-- (void)restoreSidebarVisibility;
-- (void)presentPlaybackView;
 - (void)configureRemoteCommands;
 - (MPRemoteCommandHandlerStatus)performRemoteCommandAction:(BOOL (^)(void))action;
 @end
@@ -63,80 +39,25 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
   return playOnStart;
 }
 
-- (void)handleSongExplanation:(NSNotification *)notification {
-    NSLog(@"🎵 EXPLANATION RECEIVED: %@", notification.userInfo);
-    
-    Song *song = (Song *)notification.object;
-    NSString *explanation = notification.userInfo[@"explanation"];
-    
-    if (song && explanation) {
-        // Update the existing explanation label
-        [explanationLabel setStringValue:explanation];
-        [explanationLabel setToolTip:explanation]; // Optional: also set as tooltip
-        [self updateSongInfoToolbarItem];
-        
-        NSLog(@"🎵 Updated explanationLabel with: %@", explanation);
-    } else {
-        NSLog(@"❌ Missing song or explanation data");
-        // Clear the label if no explanation
-        [explanationLabel setStringValue:@""];
-        [self updateSongInfoToolbarItem];
-    }
+- (instancetype)init {
+  if ((self = [super init])) {
+    // Full volume until prepareFirst applies the saved level.
+    volumeLevel = 100;
+  }
+  return self;
 }
 
 - (void) awakeFromNib {
   NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
 
-  NSWindow *window = [HMSAppDelegate window];
   // Progress also decides when a song is scrobbled, so it runs whether or not
   // a window is showing.
   [self startUpdatingProgress];
 
   [center
-    addObserver:self
-    selector:@selector(showToolbar)
-    name:PandoraDidAuthenticateNotification
-    object:nil];
-
-  [center
-    addObserver:self
-    selector:@selector(hideSpinner)
-    name:PandoraDidRateSongNotification
-    object:nil];
-
-  [center
-    addObserver:self
-    selector:@selector(hideSpinner)
-    name:PandoraDidDeleteFeedbackNotification
-    object:nil];
-
-  [center
-    addObserver:self
-    selector:@selector(hideSpinner)
-    name:PandoraDidTireSongNotification
-    object:nil];
-
-  [center
-    addObserver:self
-    selector:@selector(handleSongExplanation:)
-    name:PandoraDidExplainSongNotification
-    object:nil];
-
- // [center
- //   addObserver:self
- //   selector:@selector(playbackStateChanged:)
- //   name:ASStatusChangedNotification
- //   object:nil];
-
-  [center
      addObserver:self
      selector:@selector(songPlayed:)
      name:StationDidPlaySongNotification
-     object:nil];
-  [center
-     addObserver:self
-     selector:@selector(handleStationModesLoaded:)
-     name:PandoraDidLoadStationModesNotification
      object:nil];
 
   // NSDistributedNotificationCenter is for interprocess communication.
@@ -157,59 +78,7 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
                                                           name:AppleScreenIsUnlockedDistributedNotification
                                                         object:nil];
 
-  // The old window and its toolbar are gone; this only runs if a nib still
-  // provides them.
-  if (playbackView != nil) {
-    // This has been SPI forever, but will stop the toolbar icons from sliding around.
-    if ([playpause respondsToSelector:@selector(_setAllPossibleLabelsToFit:)])
-      [playpause _setAllPossibleLabelsToFit:@[@"Play", @"Pause"]];
-
-    [self configurePlaybackToolbarImages];
-
-    // Let AppKit move controls into the toolbar overflow menu as the window
-    // narrows. Toolbar items must not expand the window back to their combined
-    // ideal width after a user resize.
-    for (NSToolbarItem *item in toolbar.items) {
-      item.visibilityPriority = NSToolbarItemVisibilityPriorityLow;
-    }
-    playpause.visibilityPriority = NSToolbarItemVisibilityPriorityHigh;
-
-    [self updateSongInfoToolbarItem];
-  
-    // prevent dragging the progress slider
-    [playbackProgress setEnabled:NO];
-    [self configureStationModesUI];
-    [self configureSongDetailsLayout];
-    [self configurePlaybackSplitView];
-
-    [playbackView layoutSubtreeIfNeeded];
-    stationsPanelVisible = playbackSplitView.leadingPaneVisible;
-    historyPanelVisible = playbackSplitView.trailingPaneVisible;
-    historyPanel.wantsLayer = YES;
-    historyPanel.layer.masksToBounds = YES;
-    [self configureTitlebarSidebarControlsForWindow:window];
-
-    // Content constraints may express their natural size, but they must not
-    // become an AppKit window-resize guardrail.
-    window.contentMinSize = NSZeroSize;
-  }
-
   [self configureRemoteCommands];
-}
-
-- (void)configurePlaybackToolbarImages {
-  for (NSToolbarItem *item in @[playpause, nextSong, like, dislike, tiredOfSong]) {
-    NSImage *image = item.image;
-    if (image == nil) {
-      continue;
-    }
-
-    // Keep the PNG assets reusable elsewhere while letting AppKit tint toolbar
-    // glyphs for the current system appearance.
-    NSImage *templateImage = [image copy];
-    templateImage.template = YES;
-    item.image = templateImage;
-  }
 }
 
 - (MPRemoteCommandHandlerStatus)performRemoteCommandAction:(BOOL (^)(void))action {
@@ -312,273 +181,6 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
   }];
 }
 
-- (void)configureTitlebarSidebarControlsForWindow:(NSWindow *)window {
-  if (window == nil || stationsTitlebarButton != nil || historyTitlebarButton != nil) {
-    return;
-  }
-
-  NSButton *closeButton = [window standardWindowButton:NSWindowCloseButton];
-  NSButton *zoomButton = [window standardWindowButton:NSWindowZoomButton];
-  NSView *titlebarView = closeButton.superview;
-  if (titlebarView == nil || zoomButton == nil) {
-    return;
-  }
-
-  stationsTitlebarButton = [self titlebarButtonWithSystemSymbol:@"sidebar.left"
-                                                          label:NSLocalizedString(@"Station list", nil)
-                                                        toolTip:NSLocalizedString(@"Show or hide station list", nil)
-                                                         action:@selector(toggleStationsPanelFromTitlebar:)];
-  historyTitlebarButton = [self titlebarButtonWithSystemSymbol:@"sidebar.right"
-                                                         label:NSLocalizedString(@"Playback history", nil)
-                                                       toolTip:NSLocalizedString(@"Show or hide playback history", nil)
-                                                        action:@selector(toggleHistoryPanelFromTitlebar:)];
-  titlebarTitleLabel = [NSTextField labelWithString:window.title ?: @""];
-  titlebarTitleLabel.alignment = NSTextAlignmentLeft;
-  titlebarTitleLabel.font = [NSFont systemFontOfSize:[NSFont systemFontSize]
-                                             weight:NSFontWeightSemibold];
-  titlebarTitleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
-  titlebarTitleLabel.maximumNumberOfLines = 1;
-  titlebarTitleLabel.translatesAutoresizingMaskIntoConstraints = NO;
-  [titlebarTitleLabel setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow
-                                               forOrientation:NSLayoutConstraintOrientationHorizontal];
-
-  window.titleVisibility = NSWindowTitleHidden;
-  [titlebarView addSubview:stationsTitlebarButton];
-  [titlebarView addSubview:historyTitlebarButton];
-  [titlebarView addSubview:titlebarTitleLabel];
-  NSLayoutConstraint *titleLeadingConstraint =
-    [titlebarTitleLabel.leadingAnchor constraintEqualToAnchor:stationsTitlebarButton.trailingAnchor
-                                                constant:10.0];
-  NSLayoutConstraint *titleTrailingConstraint =
-    [titlebarTitleLabel.trailingAnchor constraintLessThanOrEqualToAnchor:historyTitlebarButton.leadingAnchor
-                                                           constant:-4.0];
-  titleLeadingConstraint.priority = NSLayoutPriorityRequired - 1.0;
-  [NSLayoutConstraint activateConstraints:@[
-    [stationsTitlebarButton.leadingAnchor constraintEqualToAnchor:zoomButton.trailingAnchor constant:12.0],
-    [stationsTitlebarButton.centerYAnchor constraintEqualToAnchor:closeButton.centerYAnchor],
-    [stationsTitlebarButton.widthAnchor constraintEqualToConstant:28.0],
-    [stationsTitlebarButton.heightAnchor constraintEqualToConstant:24.0],
-    [historyTitlebarButton.trailingAnchor constraintEqualToAnchor:titlebarView.trailingAnchor constant:-10.0],
-    [historyTitlebarButton.centerYAnchor constraintEqualToAnchor:closeButton.centerYAnchor],
-    [historyTitlebarButton.widthAnchor constraintEqualToConstant:28.0],
-    [historyTitlebarButton.heightAnchor constraintEqualToConstant:24.0],
-    titleLeadingConstraint,
-    titleTrailingConstraint,
-    [titlebarTitleLabel.centerYAnchor constraintEqualToAnchor:closeButton.centerYAnchor]
-  ]];
-  [titlebarTitleLabel bind:NSValueBinding
-                  toObject:window
-               withKeyPath:@"title"
-                   options:nil];
-  [self updateTitlebarSidebarToolTips];
-}
-
-- (void)configureSongDetailsLayout {
-  songStack.edgeInsets = NSEdgeInsetsMake(0.0,
-                                          PandaMSongDetailsHorizontalPadding,
-                                          PandaMSongDetailsBottomPadding,
-                                          PandaMSongDetailsHorizontalPadding);
-  songStack.alignment = NSLayoutAttributeCenterX;
-  songStack.spacing = PandaMSongDetailsSpacing;
-
-  NSView *artContainer = art.superview;
-  for (NSLayoutConstraint *constraint in songStack.constraints) {
-    if (constraint.firstItem == artContainer &&
-        constraint.firstAttribute == NSLayoutAttributeWidth &&
-        constraint.secondItem == songStack &&
-        constraint.secondAttribute == NSLayoutAttributeWidth) {
-      constraint.constant = -(PandaMSongDetailsHorizontalPadding * 2.0);
-      break;
-    }
-  }
-
-  NSArray<NSTextField *> *detailLabels = @[
-    artistLabel,
-    albumLabel,
-    songLabel,
-    stationModeLabel,
-    progressLabel,
-    explanationLabel
-  ];
-  NSSet<NSTextField *> *singleLineLabels = [NSSet setWithArray:@[
-    artistLabel,
-    albumLabel,
-    songLabel,
-    stationModeLabel,
-    progressLabel
-  ]];
-  NSMutableArray<NSLayoutConstraint *> *detailWidthConstraints = [NSMutableArray array];
-  for (NSTextField *detailLabel in detailLabels) {
-    detailLabel.alignment = NSTextAlignmentCenter;
-    detailLabel.preferredMaxLayoutWidth = 0.0;
-    if ([singleLineLabels containsObject:detailLabel]) {
-      detailLabel.maximumNumberOfLines = 1;
-      detailLabel.cell.wraps = NO;
-      detailLabel.cell.scrollable = YES;
-      detailLabel.cell.lineBreakMode = NSLineBreakByTruncatingTail;
-      [detailLabel setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow
-                                            forOrientation:NSLayoutConstraintOrientationHorizontal];
-    }
-    for (NSLayoutConstraint *constraint in [detailLabel.constraints copy]) {
-      if (constraint.firstItem == detailLabel &&
-          constraint.firstAttribute == NSLayoutAttributeWidth &&
-          constraint.relation == NSLayoutRelationLessThanOrEqual &&
-          constraint.secondItem == nil) {
-        constraint.active = NO;
-      }
-    }
-    [detailWidthConstraints addObject:
-      [detailLabel.widthAnchor constraintEqualToAnchor:songStack.widthAnchor
-                                              constant:-(PandaMSongDetailsHorizontalPadding * 2.0)]];
-  }
-  [NSLayoutConstraint activateConstraints:detailWidthConstraints];
-}
-
-- (void)configurePlaybackSplitView {
-  NSStackView *legacyPlaybackRow = (NSStackView *)songStack.superview;
-  if (![legacyPlaybackRow isKindOfClass:[NSStackView class]]) {
-    return;
-  }
-
-  [NSLayoutConstraint deactivateConstraints:[playbackView.constraints copy]];
-  for (NSLayoutConstraint *constraint in [stationsPanel.constraints copy]) {
-    if (constraint.firstItem == stationsPanel &&
-        constraint.firstAttribute == NSLayoutAttributeWidth) {
-      constraint.active = NO;
-    }
-  }
-
-  [legacyPlaybackRow removeArrangedSubview:songStack];
-  [songStack removeFromSuperview];
-  [legacyPlaybackRow removeArrangedSubview:historyPanel];
-  [historyPanel removeFromSuperview];
-  [stationsPanel removeFromSuperview];
-  [legacyPlaybackRow removeFromSuperview];
-
-  playbackSplitView = [[PlaybackSplitView alloc] initWithFrame:playbackView.bounds];
-  playbackSplitView.translatesAutoresizingMaskIntoConstraints = NO;
-  playbackSplitView.preferredLeadingPaneWidth = 198.0;
-  playbackSplitView.preferredTrailingPaneWidth = 198.0;
-  [playbackSplitView setLeadingPane:stationsPanel
-                        centerPane:songStack
-                      trailingPane:historyPanel];
-  [playbackView addSubview:playbackSplitView];
-  [NSLayoutConstraint activateConstraints:@[
-    [playbackSplitView.leadingAnchor constraintEqualToAnchor:playbackView.leadingAnchor],
-    [playbackSplitView.trailingAnchor constraintEqualToAnchor:playbackView.trailingAnchor],
-    [playbackSplitView.topAnchor constraintEqualToAnchor:playbackView.topAnchor],
-    [playbackSplitView.bottomAnchor constraintEqualToAnchor:playbackView.bottomAnchor]
-  ]];
-}
-
-- (NSButton *)titlebarButtonWithSystemSymbol:(NSString *)symbolName
-                                       label:(NSString *)label
-                                     toolTip:(NSString *)toolTip
-                                      action:(SEL)action {
-  NSImage *image = [NSImage imageWithSystemSymbolName:symbolName
-                             accessibilityDescription:label];
-  NSButton *button = [NSButton buttonWithImage:image target:self action:action];
-  button.bezelStyle = NSBezelStyleToolbar;
-  button.imagePosition = NSImageOnly;
-  button.imageScaling = NSImageScaleProportionallyDown;
-  button.toolTip = toolTip;
-  button.translatesAutoresizingMaskIntoConstraints = NO;
-  return button;
-}
-
-- (void)toggleStationsPanelFromTitlebar:(id)sender {
-  [self toggleStationsPanel];
-}
-
-- (void)toggleHistoryPanelFromTitlebar:(id)sender {
-  [self toggleHistoryPanel];
-}
-
-- (void)updateTitlebarSidebarToolTips {
-  stationsTitlebarButton.toolTip = stationsPanelVisible
-    ? NSLocalizedString(@"Hide Station List", nil)
-    : NSLocalizedString(@"Show Station List", nil);
-  historyTitlebarButton.toolTip = historyPanelVisible
-    ? NSLocalizedString(@"Hide Playback History", nil)
-    : NSLocalizedString(@"Show Playback History", nil);
-}
-
-- (void)restoreSidebarVisibility {
-  stationsPanelVisible = PREF_KEY_BOOL(STATIONS_PANEL_VISIBLE);
-  historyPanelVisible = PREF_KEY_BOOL(HISTORY_PANEL_VISIBLE);
-  playbackSplitView.leadingPaneVisible = stationsPanelVisible;
-  playbackSplitView.trailingPaneVisible = historyPanelVisible;
-  [playbackView layoutSubtreeIfNeeded];
-  [self updateTitlebarSidebarToolTips];
-}
-
-- (void)setHistoryPanelVisible:(BOOL)visible {
-  if (historyPanel == nil || historyPanelVisible == visible) {
-    return;
-  }
-
-  historyPanelVisible = visible;
-  PREF_KEY_SET_BOOL(HISTORY_PANEL_VISIBLE, visible);
-  playbackSplitView.trailingPaneVisible = visible;
-  [playbackView layoutSubtreeIfNeeded];
-  [self updateTitlebarSidebarToolTips];
-}
-
-- (void)setStationsPanelVisible:(BOOL)visible {
-  if (stationsPanel == nil || stationsPanelVisible == visible) {
-    return;
-  }
-
-  stationsPanelVisible = visible;
-  PREF_KEY_SET_BOOL(STATIONS_PANEL_VISIBLE, visible);
-  playbackSplitView.leadingPaneVisible = visible;
-  [playbackView layoutSubtreeIfNeeded];
-  [self updateTitlebarSidebarToolTips];
-}
-
-- (void)toggleStationsPanel {
-  [self setStationsPanelVisible:!stationsPanelVisible];
-}
-
-- (void)toggleHistoryPanel {
-  [self setHistoryPanelVisible:!historyPanelVisible];
-}
-
-- (void)showStationsPanel {
-  [self setStationsPanelVisible:YES];
-}
-
-- (void)showHistoryPanel {
-  [self setHistoryPanelVisible:YES];
-}
-
-- (void)restoreSongInfoVisibility {
-  explanationLabel.hidden = !PREF_KEY_BOOL(SONG_INFO_VISIBLE);
-  [self updateSongInfoToolbarItem];
-  [playbackView layoutSubtreeIfNeeded];
-}
-
-- (void)updateSongInfoToolbarItem {
-  BOOL infoVisible = !explanationLabel.hidden;
-  NSString *symbolName = infoVisible ? @"info.circle.fill" : @"info.circle";
-  songInfoToolbarItem.image = [NSImage imageWithSystemSymbolName:symbolName
-                                        accessibilityDescription:@"Song information"];
-  songInfoToolbarItem.toolTip = infoVisible
-                                  ? @"Hide why this song was chosen"
-                                  : @"Show why this song was chosen";
-}
-
-- (IBAction)toggleSongInfo:(id)sender {
-  explanationLabel.hidden = !explanationLabel.hidden;
-  PREF_KEY_SET_BOOL(SONG_INFO_VISIBLE, !explanationLabel.hidden);
-  [self updateSongInfoToolbarItem];
-  [playbackView layoutSubtreeIfNeeded];
-}
-
-- (void)showToolbar {
-  toolbar.visible = YES;
-}
-
 /* Don't run the timer when playback is paused, the window is hidden, etc. */
 - (void) stopUpdatingProgress {
   [progressUpdateTimer invalidate];
@@ -609,9 +211,6 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
     saved = 100;
   }
   [self setIntegerVolume:saved];
-
-  [self restoreSongInfoVisibility];
-  [self restoreSidebarVisibility];
 }
 
 - (Pandora*) pandora {
@@ -632,28 +231,9 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
   [[NSFileManager defaultManager] removeItemAtPath:path error:nil];
 }
 
-- (void) show {
-  [self presentPlaybackView];
-}
-
-- (void)presentPlaybackView {
-  [HMSAppDelegate setCurrentView:playbackView];
-  [playbackView layoutSubtreeIfNeeded];
-}
-
-- (void) showSpinner {
-  [songLoadingProgress setHidden:NO];
-  [songLoadingProgress startAnimation:nil];
-}
-
 - (void)dealloc {
   [progressUpdateTimer invalidate];
   progressUpdateTimer = nil;
-}
-
-- (void) hideSpinner {
-  [songLoadingProgress setHidden:YES];
-  [songLoadingProgress stopAnimation:nil];
 }
 
 - (BOOL) saveState {
@@ -667,40 +247,34 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
   NSData *archivedData = [NSKeyedArchiver archivedDataWithRootObject:[self playing]
                                               requiringSecureCoding:YES
                                                               error:&archiveError];
-  
+
   if (archiveError || archivedData == nil) {
     NSLog(@"Error archiving playing station: %@", archiveError);
     return NO;
   }
-  
+
   // Write the archived data to file
   NSError *writeError = nil;
   NSURL *fileURL = [NSURL fileURLWithPath:path];
   BOOL success = [archivedData writeToURL:fileURL
                                   options:NSDataWritingAtomic
                                     error:&writeError];
-  
+
   if (!success) {
     NSLog(@"Error writing playing station to file: %@", writeError);
     return NO;
   }
-  
+
   return YES;
 }
-/* Re-draws the timer counting up the time of the played song */
+
+/* Called once a second; decides when the song has played long enough to scrobble */
 - (void)updateProgress: (NSTimer *)updatedTimer {
   double prog, dur;
 
   if (![playing progress:&prog] || ![playing duration:&dur]) {
-    [progressLabel setStringValue:@"-:--/-:--"];
-    [playbackProgress setDoubleValue:0];
     return;
   }
-
-  [progressLabel setStringValue:
-    [NSString stringWithFormat:@"%d:%02d/%d:%02d",
-    (int) (prog / 60), ((int) prog) % 60, (int) (dur / 60), ((int) dur) % 60]];
-  [playbackProgress setDoubleValue:100 * prog / dur];
 
   /* See http://www.last.fm/api/scrobbling#when-is-a-scrobble-a-scrobble for
      figuring out when a track should be scrobbled */
@@ -715,22 +289,9 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
   Song *song = [playing playingSong];
   self->_artImage = artImage;
   self->_artImageSong = song;
-  [art setImage:artImage ? artImage : [NSImage imageNamed:@"missing-album"]];
   if (artImage != nil) {
     artImage.accessibilityDescription = [[playing playingSong] title];
-    art.toolTip = [[playing playingSong] title];
-    if (@available(macOS 11.0, *)) {
-      art.accessibilityLabel = [[playing playingSong] title];
-    }
-  } else {
-    art.toolTip = nil;
-    if (@available(macOS 11.0, *)) {
-      art.accessibilityLabel = nil;
-    }
   }
-  [artLoading setHidden:YES];
-  [artLoading stopAnimation:nil];
-  [self updateQuickLookPreviewWithArt:artImage != nil];
 
   NSMutableDictionary *userInfo = [NSMutableDictionary dictionaryWithObject:artImage ?: [NSNull null]
                                                                       forKey:@"artwork"];
@@ -742,25 +303,9 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
                                                     userInfo:userInfo];
 }
 
-- (void)updateQuickLookPreviewWithArt:(BOOL)hasArt {
-  [art setEnabled:hasArt];
-
-  if (![QLPreviewPanel sharedPreviewPanelExists])
-    return;
-
-  QLPreviewPanel *previewPanel = [QLPreviewPanel sharedPreviewPanel];
-  if (previewPanel.currentController != HMSAppDelegate)
-    return;
-
-  if (hasArt)
-    [previewPanel refreshCurrentPreviewItem];
-  else
-    [previewPanel reloadData];
-}
-
 /*
- * Called whenever a song starts playing, updates all fields to reflect that the
- * song is playing
+ * Called whenever a song starts playing: loads its artwork and records it in
+ * the history
  */
 - (void)songPlayed: (NSNotification *)aNotification {
   Song *song = [playing playingSong];
@@ -772,13 +317,7 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
   if (lastImgSrc == nil || ![lastImgSrc isEqualToString:[song art]]) {
     if ([song art] == nil || [[song art] isEqual: @""]) {
       [self setArtImage:nil];
-      if (![self->playing isPaused])
-        //[GROWLER growl:song withImage:nil isNew:YES];
-        ;
     } else {
-      [artLoading startAnimation:nil];
-      [artLoading setHidden:NO];
-      [art setImage:nil];
       lastImgSrc = [song art];
       lastImg = nil;
       [[ImageLoader loader] loadImageURL:lastImgSrc
@@ -794,10 +333,9 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
           image = [[NSImage alloc] initWithData:data];
         }
 
-        [HMSAppDelegate updateStatusItem:nil];
-
-        if (![self->playing isPaused]) {
-          //[GROWLER growl:song withImage:data isNew:YES];
+        // The Dock icon can show the album art.
+        if (!PREF_KEY_BOOL(STATUS_BAR_ICON)) {
+          [HMSAppDelegate updateDockIcon:nil];
         }
         [self setArtImage:image];
       }];
@@ -809,37 +347,13 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
     [self setArtImage:self.artImage];
   }
 
-  [self presentPlaybackView];
-
-  [songLabel setStringValue: [song title]];
-  [songLabel setToolTip:[song title]];
-  [artistLabel setStringValue: [song artist]];
-  [artistLabel setToolTip:[song artist]];
-  [albumLabel setStringValue:[song album]];
-  [albumLabel setToolTip:[song album]];
-  [playbackProgress setDoubleValue: 0];
-  if ([NSFont respondsToSelector:@selector(monospacedDigitSystemFontOfSize:weight:)]) {
-    [progressLabel setFont:[NSFont monospacedDigitSystemFontOfSize:[[progressLabel font] pointSize] weight:NSFontWeightRegular]];
-  }
-  [progressLabel setStringValue: @"0:00/0:00"];
   scrobbleSent = NO;
 
-  if ([[song nrating] intValue] == 1) {
-    [toolbar setSelectedItemIdentifier:[like itemIdentifier]];
-    if (remoteCommandCenter != nil)
-      remoteCommandCenter.likeCommand.active = true;
-  } else {
-    [toolbar setSelectedItemIdentifier:nil];
-    if (remoteCommandCenter != nil)
-      remoteCommandCenter.likeCommand.active = false;
+  if (remoteCommandCenter != nil) {
+    remoteCommandCenter.likeCommand.active = ([[song nrating] intValue] == 1);
   }
 
   [[HMSAppDelegate history] addSong:song];
-  [self hideSpinner];
-  // ADD THIS: Automatically request explanation for the new song
-  NSLog(@"🎵 Auto-requesting explanation for: %@", [song title]);
-  [[self pandora] explainSong:song];
-
 }
 
 /* Plays a new station, or nil to play no station (e.g., if station deleted) */
@@ -866,7 +380,7 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
 
   [[NSUserDefaults standardUserDefaults] setObject:[station stationId]
                                             forKey:LAST_STATION_KEY];
-  
+
   [HMSAppDelegate showLoader];
 
   if (playOnStart) {
@@ -874,7 +388,7 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
   } else {
     playOnStart = YES;
   }
-  [playing setVolume:[volume intValue]/100.0];
+  [playing setVolume:volumeLevel/100.0];
 }
 
 - (BOOL) play {
@@ -909,7 +423,6 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
     rating = 0;
   }
 
-  [self showSpinner];
   BOOL songIsPlaying = [playing playingSong] == song;
 
   if (rating == -1) {
@@ -920,19 +433,9 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
   }
   else if (rating == 0) {
     [[self pandora] deleteRating:song];
-    if (songIsPlaying) {
-      [toolbar setSelectedItemIdentifier:nil];
-    }
   }
   else if (rating == 1) {
     [[self pandora] rateSong:song as:YES];
-    if (songIsPlaying) {
-      [toolbar setSelectedItemIdentifier:[like itemIdentifier]];
-    }
-  }
-
-  if ([[HMSAppDelegate history] selectedItem] == song) {
-    [[HMSAppDelegate history] updateUI];
   }
 }
 
@@ -947,8 +450,6 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
 
 /* Stop this song and go to the next */
 - (IBAction)next: (id) sender {
-  [art setImage:nil];
-  [self showSpinner];
   if ([playing playingSong] != nil) {
     [[ImageLoader loader] cancel:[[playing playingSong] art]];
   }
@@ -984,129 +485,15 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
   [self next:sender];
 }
 
-/* Load more songs manually */
-- (IBAction)loadMore: (id)sender {
-  [self showSpinner];
-  [self presentPlaybackView];
-
-  if ([playing playingSong] != nil) {
-    [playing retry];
-  } else {
-    [playing play];
-  }
-}
-
-/* Go to the song URL */
-- (IBAction)songURL: (id) sender {
-  if ([playing playingSong] == nil) {
-    return;
-  }
-
-  NSURL *url = [NSURL URLWithString:[[playing playingSong] titleUrl]];
-  [[NSWorkspace sharedWorkspace] openURL:url];
-}
-
-/* Go to the artist URL */
-- (IBAction)artistURL: (id) sender {
-  if ([playing playingSong] == nil) {
-    return;
-  }
-
-  NSURL *url = [NSURL URLWithString:[[playing playingSong] artistUrl]];
-  [[NSWorkspace sharedWorkspace] openURL:url];
-}
-
-/* Go to the album URL */
-- (IBAction)albumURL: (id) sender {
-  if ([playing playingSong] == nil) {
-    return;
-  }
-
-  NSURL *url = [NSURL URLWithString:[[playing playingSong] albumUrl]];
-  [[NSWorkspace sharedWorkspace] openURL:url];
-}
-
 #pragma mark - Station Modes
 
-- (void)configureStationModesUI {
-  if (!stationModeLabel || !stationModesMenu || !stationModesMenuItem) {
-    return;
-  }
-  stationModeLabel.hidden = YES;
-  stationModeLabel.stringValue = @"Station Mode";
-  stationModeLabel.textColor = [NSColor secondaryLabelColor];
-  [stationModesMenu setAutoenablesItems:NO];
-  [self clearStationModeMenu];
-}
-
+/* Asks for the modes of the station that is about to play; the new interface
+   listens for the reply on its own. */
 - (void)refreshStationModesForStation:(Station *)station {
-  if (!stationModeLabel) {
-    return;
-  }
-  [self clearStationModeMenu];
   if (station == nil) {
-    stationModeLabel.hidden = YES;
     return;
   }
-  stationModeLabel.hidden = NO;
-  stationModeLabel.textColor = [NSColor secondaryLabelColor];
-  stationModeLabel.stringValue = @"Station Mode: Loading…";
-  if (![[self stationModeService] fetchStationModesForStation:station]) {
-    [self showStationModesUnavailable];
-  }
-}
-
-- (void)handleStationModesLoaded:(NSNotification *)notification {
-  Station *station = notification.object;
-  if (station == nil || station != playing) {
-    return;
-  }
-  NSDictionary *payload = notification.userInfo;
-  NSArray *modes = payload[@"modes"];
-  if (![modes isKindOfClass:[NSArray class]] || [modes count] == 0) {
-    [self showStationModesUnavailable];
-    return;
-  }
-  [self populateStationModeMenuWithEntries:modes];
-}
-
-- (void)populateStationModeMenuWithEntries:(NSArray<NSDictionary *> *)entries {
-  if (!stationModesMenu || !stationModesMenuItem || entries.count == 0) {
-    [self showStationModesUnavailable];
-    return;
-  }
-  [stationModesMenu removeAllItems];
-  NSString *currentModeName = nil;
-  for (NSDictionary *entry in entries) {
-    NSString *name = [entry[@"name"] isKindOfClass:[NSString class]] ? entry[@"name"] : nil;
-    NSString *identifier = [entry[@"identifier"] isKindOfClass:[NSString class]]
-                               ? entry[@"identifier"]
-                               : nil;
-    if (name.length == 0 || identifier.length == 0) {
-      continue;
-    }
-    BOOL isCurrent = [entry[@"current"] boolValue];
-    NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:name
-                                                  action:@selector(selectStationMode:)
-                                           keyEquivalent:@""];
-    item.target = self;
-    item.representedObject = identifier;
-    item.enabled = YES;
-    item.state = isCurrent ? NSControlStateValueOn : NSControlStateValueOff;
-    [stationModesMenu addItem:item];
-    if (isCurrent) {
-      currentModeName = name;
-    }
-  }
-  if (stationModesMenu.numberOfItems == 0) {
-    [self showStationModesUnavailable];
-    return;
-  }
-  stationModeLabel.hidden = NO;
-  stationModeLabel.textColor = [NSColor secondaryLabelColor];
-  NSString *displayName = currentModeName.length > 0 ? currentModeName : @"—";
-  stationModeLabel.stringValue = [NSString stringWithFormat:@"Station Mode: %@", displayName];
-  [stationModesMenuItem setEnabled:YES];
+  [[self stationModeService] fetchStationModesForStation:station];
 }
 
 - (IBAction)selectStationMode:(id)sender {
@@ -1126,49 +513,28 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
     return;
   }
 
-  stationModeLabel.hidden = NO;
-  stationModeLabel.textColor = [NSColor secondaryLabelColor];
-  stationModeLabel.stringValue = @"Station Mode: Loading…";
   [station clearSongList];
   [self next:sender];
-}
-
-- (void)showStationModesUnavailable {
-  if (!stationModeLabel) {
-    return;
-  }
-  stationModeLabel.hidden = NO;
-  stationModeLabel.textColor = [NSColor secondaryLabelColor];
-  stationModeLabel.stringValue = @"Station Mode: Unavailable";
-  [self clearStationModeMenu];
-}
-
-- (void)clearStationModeMenu {
-  if (!stationModesMenu || !stationModesMenuItem) {
-    return;
-  }
-  [stationModesMenu removeAllItems];
-  [stationModesMenuItem setEnabled:NO];
 }
 
 - (void) setIntegerVolume: (NSInteger) vol {
   if (vol < 0) { vol = 0; }
   if (vol > 100) { vol = 100; }
-  [volume setIntegerValue:vol];
+  volumeLevel = vol;
   [playing setVolume:vol/100.0];
   [[NSUserDefaults standardUserDefaults] setInteger:vol
                                              forKey:@"pandam.volume"];
 }
 
 - (NSInteger) integerVolume {
-  return [volume integerValue];
+  return volumeLevel;
 }
 
 - (void) pauseOnScreensaverStart:(NSNotification *)aNotification {
   if (!PREF_KEY_BOOL(PAUSE_ON_SCREENSAVER_START)) {
     return;
   }
-  
+
   if ([self pause]){
     self.pausedByScreensaver = YES;
   }
@@ -1189,7 +555,7 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
   if (!PREF_KEY_BOOL(PAUSE_ON_SCREEN_LOCK)) {
     return;
   }
-  
+
   BOOL didPause = [self pause];
   if (!didPause && playing != nil) {
     [playing pause];
@@ -1211,26 +577,12 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
   self.pausedByScreenLock = NO;
 }
 
-- (IBAction) volumeChanged: (id) sender {
-  if (playing) {
-    [self setIntegerVolume:[volume intValue]];
-  }
-}
-
 - (IBAction)increaseVolume:(id)sender {
   [self setIntegerVolume:[self integerVolume] + 5];
 }
 
 - (IBAction)decreaseVolume:(id)sender {
   [self setIntegerVolume:[self integerVolume] - 5];
-}
-
-- (IBAction)quickLookArt:(id)sender {
-  QLPreviewPanel *previewPanel = [QLPreviewPanel sharedPreviewPanel];
-  if ([previewPanel isVisible])
-    [previewPanel orderOut:nil];
-  else
-    [previewPanel makeKeyAndOrderFront:nil];
 }
 
 - (BOOL)validateUserInterfaceItem:(id<NSValidatedUserInterfaceItem>)item {
@@ -1258,11 +610,6 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
     if ([validatedObject isKindOfClass:[NSMenuItem class]]) {
       NSMenuItem *menuItem = (NSMenuItem *)validatedObject;
       [menuItem setTitle:title];
-    } else if ([validatedObject isKindOfClass:[NSToolbarItem class]]) {
-      NSToolbarItem *toolbarItem = (NSToolbarItem *)validatedObject;
-      toolbarItem.label = title;
-      toolbarItem.paletteLabel = title;
-      toolbarItem.toolTip = title;
     }
 
     return hasPlayableStation;
@@ -1294,58 +641,6 @@ static const CGFloat PandaMSongDetailsSpacing = 4.0;
   }
 
   return YES;
-}
-
-#pragma mark QLPreviewPanelDataSource
-
-- (NSInteger)numberOfPreviewItemsInPreviewPanel:(QLPreviewPanel *)panel {
-  Song *song = [playing playingSong];
-  if (song == nil)
-    return 0;
-
-  if ([song art] == nil || [[song art] isEqual: @""])
-    return 0;
-
-  return 1;
-}
-
-- (id <QLPreviewItem>)previewPanel:(QLPreviewPanel *)panel previewItemAtIndex:(NSInteger)index {
-  return self;
-}
-
-#pragma mark QLPreviewItem
-
-- (NSURL *)previewItemURL {
-  NSURL *artFileURL = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:@"PandaM Album Art.tiff"]];
-  [self.artImage.TIFFRepresentation writeToURL:artFileURL atomically:YES];
-
-  return artFileURL;
-}
-
-- (NSString *)previewItemTitle {
-  return [[playing playingSong] album];
-}
-
-#pragma mark QLPreviewPanelDelegate
-
-- (NSRect)previewPanel:(QLPreviewPanel *)panel sourceFrameOnScreenForPreviewItem:(id <QLPreviewItem>)item {
-  NSRect frame = [art frame];
-  frame = [[HMSAppDelegate window] convertRectToScreen:frame];
-
-  frame = NSInsetRect(frame, 1, 1); // image doesn't extend into the button border
-
-  NSSize imageSize = self.artImage.size; // correct for aspect ratio
-  if (imageSize.width > imageSize.height)
-    frame = NSInsetRect(frame, 0, ((imageSize.width - imageSize.height) / imageSize.height) / 2. * frame.size.height);
-  else if (imageSize.height > imageSize.width)
-    frame = NSInsetRect(frame, ((imageSize.height - imageSize.width) / imageSize.width) / 2. * frame.size.width, 0);
-
-  return frame;
-}
-
-- (NSImage *)previewPanel:(QLPreviewPanel *)panel transitionImageForPreviewItem:(id <QLPreviewItem>)item contentRect:(NSRect *)contentRect {
-
-  return self.artImage;
 }
 
 @end

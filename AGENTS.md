@@ -22,8 +22,8 @@
 - `Sources/AudioStreamer/`: Core Audio streaming, playlists, buffering, retry behavior, and state notifications. Treat packet order and state-transition order as invariants.
 - `Sources/Pandora/`: Pandora protocol requests, authentication state, models, station modes, quality selection, and response parsing.
 - `Sources/Integration/`: Keychain, notifications, AppleScript, and scrobbling integrations.
-- `Sources/Views/`: AppKit view subclasses and presentation helpers.
-- `Resources/Base.lproj/MainMenu.xib`: main window, menu, toolbar, bindings, actions, and outlets. UI wiring often spans this file, app delegate/controller headers, and implementations.
+- `Sources/UI/` and `Sources/PlayerModel.swift`: the SwiftUI interface; it reads the core through notifications and calls controller methods.
+- `Resources/Base.lproj/MainMenu.xib`: main menu, the controller objects and their outlets, and the Edit Station window. UI wiring often spans this file, app delegate/controller headers, and implementations.
 - `Resources/ApolloGene-Info.plist`, `Resources/ApolloGene.sdef`, and `Hermes.entitlements`: product metadata, AppleScript surface, and capabilities.
 - `HermesTests/`: the active XCTest target. Keep related test code consistent with implementation changes, but leave test execution to the developer.
 - `ImportedSources/`: vendored third-party code. Avoid changing it unless the task specifically requires it, and preserve its license files.
@@ -79,7 +79,6 @@ xcodebuild \
 - Keep changes consistent with the surrounding Objective-C style. Avoid unrelated formatting churn or mass API rewrites.
 - UI work belongs on the main thread. Preserve existing dispatch behavior and notification ordering when moving asynchronous code.
 - The album artwork must resize with the main window and expand to fill the available playback space while preserving its aspect ratio. Do not leave it at a minimum size when usable space remains, and do not let the downloaded image's intrinsic dimensions determine the window size.
-- The playback screen's left station list, flexible center content, and right history panel are panes owned by `PlaybackSplitView`. Keep pane sizing and sidebar visibility in that owner; do not rebuild the outer playback layout with `NSStackView` or reconnect sidebar visibility to width/spacing constraints. The center pane has a zero minimum, and sidebars are preferred-width content that must compress when the window is narrower than their combined widths.
 - For main-window resize work, audit the complete horizontal and vertical sizing path from every nested stack, scroll view, control, and titlebar item through the content view. A low-priority width constraint alone does not prove a view is resize-neutral: optional sidebars and other auxiliary panels must not advertise intrinsic or fitting sizes that become window floors, while remaining present and togglable.
 - `NSStackView` has stack-specific hugging and clipping-resistance priorities in addition to ordinary `NSView` content hugging and compression resistance. For a stack that must collapse, explicitly audit `huggingPriorityForOrientation:` and `clippingResistancePriorityForOrientation:`; overriding `fittingSize` or lowering ordinary compression resistance does not neutralize the stack's synthesized arranged-subview constraints.
 - Prefer public AppKit APIs. If an existing private selector is involved, do not expand its use without documenting why no public alternative meets the behavior.

@@ -1,14 +1,10 @@
 /**
  * @file PreferencesController.h
- * @brief Headers for the PreferencesController class and preferences keys
- *        which are set from it
+ * @brief Headers for the PreferencesController class and the keys of the
+ *        saved settings
  */
 
-/* If these are changed, then the xib also needs to be updated */
-
-#define NOTIFICATION_ENABLED @"notification.enabled"
-
-
+/* The keys of the saved settings (written by the Settings window) */
 
 #define PLEASE_SCROBBLE            @"pleaseScrobble"
 #define PLEASE_SCROBBLE_LIKES      @"pleaseScrobbleLikes"
@@ -16,28 +12,18 @@
 #define PLEASE_GROWL               @"pleaseGrowl"
 #define PLEASE_GROWL_NEW           @"pleaseGrowlNew"
 #define PLEASE_GROWL_PLAY          @"pleaseGrowlPlay"
-#define PLEASE_CLOSE_DRAWER        @"pleaseCloseDrawer"
-#define DRAWER_WIDTH               @"drawerWidth"
-#define HIST_DRAWER_WIDTH          @"histDrawerWidth"
 #define DESIRED_QUALITY            @"audioQuality"
-#define LAST_PREF_PANE             @"lastPrefPane"
 #define ENABLED_PROXY              @"enabledProxy"
 #define PROXY_HTTP_HOST            @"httpProxyHost"
 #define PROXY_HTTP_PORT            @"httpProxyPort"
 #define PROXY_SOCKS_HOST           @"socksProxyHost"
 #define PROXY_SOCKS_PORT           @"socksProxyPort"
 #define PROXY_AUDIO                @"proxyAudio"
-#define OPEN_DRAWER                @"openDrawer"
-#define STATIONS_PANEL_VISIBLE     @"stationsPanelVisible"
-#define HISTORY_PANEL_VISIBLE      @"historyPanelVisible"
-#define SONG_INFO_VISIBLE          @"songInfoVisible"
 #define SORT_STATIONS              @"sortStations"
 #define GROWL_TYPE                 @"notificationType"
 #define DOCK_ICON_ALBUM_ART        @"dockIconAlbumArt"
 #define ALBUM_ART_PLAY_PAUSE       @"albumArtPlayPause"
 #define STATUS_BAR_ICON            @"statusBarIcon"
-#define STATUS_BAR_ICON_BW         @"statusBarIconBlackWhite"
-#define STATUS_BAR_ICON_ALBUM      @"statusBarIconAlbumArt"
 #define STATUS_BAR_SHOW_SONG       @"statusBarShowSongTitle"
 #define MENU_BAR_ICON              @"pandam.menuBarIcon"
 #define ALWAYS_ON_TOP              @"alwaysOnTop"
@@ -76,40 +62,10 @@
 #define GROWL_TYPE_GROWL 0
 #define GROWL_TYPE_OSX   1
 
-@interface PreferencesController : NSObject <NSWindowDelegate> {
-  IBOutlet NSWindow *window;
-  IBOutlet NSToolbar *toolbar;
-  IBOutlet NSView *general;
-  IBOutlet NSView *playback;
-  IBOutlet NSView *network;
+/// Checks the proxy settings (changed in Settings) and clears cached proxy
+/// connections; tells the user when the proxy is unusable.
+@interface PreferencesController : NSObject
 
-  // General
-  
-  //new
-  //IBOutlet NSButton *notificationEnabled;
-
-  
-  IBOutlet NSButton *statusItemShowColorIcon;
-  IBOutlet NSButton *statusItemShowBlackAndWhiteIcon;
-  IBOutlet NSButton *statusItemShowAlbumArt;
-
-  // Playback
-  IBOutlet NSButton *notificationEnabled;
-  IBOutlet NSPopUpButton *notificationType;
-
-  // Network
-  IBOutlet NSTextField *proxyServerErrorMessage;
-
-  NSArray *itemIdentifiers;
-}
-
-/* Selecting views */
-- (IBAction) showGeneral: (id) sender;
-- (IBAction) showPlayback: (id) sender;
-- (IBAction) showNetwork: (id) sender;
-
-- (IBAction) statusItemIconChanged:(id)sender;
-- (IBAction) show: (id) sender;
 - (IBAction) proxySettingsChanged:(id)sender;
 
 @end

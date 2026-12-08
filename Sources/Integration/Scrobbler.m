@@ -43,6 +43,19 @@
 @property (nonatomic, copy) NSString *sessionToken;
 @end
 
+/* Shows an alert as a sheet on the key window, or on its own when no window is open. */
+static void PMPresentAlert(NSAlert *alert, void (^completion)(NSModalResponse)) {
+  NSWindow *window = [NSApp keyWindow];
+  if (window != nil) {
+    [alert beginSheetModalForWindow:window completionHandler:completion];
+    return;
+  }
+  NSModalResponse response = [alert runModal];
+  if (completion != nil) {
+    completion(response);
+  }
+}
+
 @implementation Scrobbler
 
 /**
@@ -160,7 +173,7 @@ typedef void(^ScrobblerCallback)(NSDictionary*);
   alert.messageText = @"Last.fm returned an error";
   alert.informativeText = message;
   [alert addButtonWithTitle:@"OK"];
-  [alert beginSheetModalForWindow:[HMSAppDelegate window] completionHandler:nil];
+  PMPresentAlert(alert, nil);
 }
 
 /**
@@ -257,7 +270,7 @@ typedef void(^ScrobblerCallback)(NSDictionary*);
   alert.informativeText = @"Click “Authorize” to give PandaM permission to access your Last.fm account.\n\nPandaM will not try to use Last.fm for at least 30 seconds to give you time to grant permission.\n\nClick “Don’t Scrobbleʺ to stop PandaM from trying to use Last.fm.";
   [alert addButtonWithTitle:@"Authorize"];
   [alert addButtonWithTitle:@"Don’t Scrobble"];
-  [alert beginSheetModalForWindow:[HMSAppDelegate window] completionHandler:^(NSModalResponse returnCode) {
+  PMPresentAlert(alert, ^(NSModalResponse returnCode) {
     if (returnCode != NSAlertFirstButtonReturn) {
       PREF_KEY_SET_BOOL(PLEASE_SCROBBLE, NO);
       self->inAuthorization = NO;
@@ -276,7 +289,7 @@ typedef void(^ScrobblerCallback)(NSDictionary*);
       self->inAuthorization = NO;
       [self fetchSessionToken];
     });
-  }];
+  });
 }
 
 /**

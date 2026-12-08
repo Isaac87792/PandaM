@@ -45,12 +45,6 @@
   return song;
 }
 
-- (void)setUp {
-  [super setUp];
-  NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-  [defaults removePersistentDomainForName:[[NSBundle mainBundle] bundleIdentifier]];
-}
-
 - (void)testScrobbleSendsNowPlayingWhenEnabled {
   NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
   [defaults setBool:YES forKey:PLEASE_SCROBBLE];

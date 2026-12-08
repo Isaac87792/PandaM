@@ -17,32 +17,20 @@ NS_ASSUME_NONNULL_BEGIN
             password:(NSString * _Nonnull)password;
 @end
 
-@interface AuthController : NSObject <NSUserInterfaceValidations> {
-  IBOutlet NSView *view;
-
-  // Fields of the authentication view
-  IBOutlet NSButton *login;
-  IBOutlet NSProgressIndicator *spinner;
-  IBOutlet NSImageView *error;
-  IBOutlet NSTextField *username;
-  IBOutlet NSSecureTextField *password;
-  IBOutlet NSTextField *errorText;
-}
+@interface AuthController : NSObject <NSUserInterfaceValidations>
 
 @property (nonatomic, strong, nullable) id<AuthPandoraClient> pandoraClient;
 @property (nonatomic, strong, nullable) id<AuthCredentialStore> credentialStore;
 @property (nonatomic, strong, nullable) NSNotificationCenter *notificationCenter;
 
-- (IBAction) authenticate: (id)sender;
-/// Signs in with the given details (the SwiftUI sign-in window); on success
-/// they are saved to the keychain like the old form's.
+/// Signs in with the given details (the sign-in window); on success they are
+/// saved to the keychain.
 - (void) authenticateWithUsername:(NSString *)user password:(NSString *)pass;
 - (IBAction) logout: (id) sender;
 - (void) authenticationFailed:(NSNotification * _Nullable) notification
                         error:(NSString*)err;
 - (void) authenticationSucceeded:(NSNotification * _Nullable)notification;
 - (void) show;
-- (void) updateLoginButtonState;
 
 @end
 
