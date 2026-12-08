@@ -119,6 +119,25 @@ struct RowButtonStyle: ButtonStyle {
   }
 }
 
+/// The borderless window the panel lives in. It can take keyboard focus (for
+/// the ⌘O, ⌘, and ⌘Q buttons) and closes on Esc.
+final class MenuBarPanelWindow: NSPanel {
+  init() {
+    super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
+               backing: .buffered, defer: true)
+    isFloatingPanel = true
+    level = .popUpMenu
+    hasShadow = true
+    backgroundColor = .clear
+    isOpaque = false
+    isReleasedWhenClosed = false
+    hidesOnDeactivate = false
+    collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+  }
+  override var canBecomeKey: Bool { true }
+  override func cancelOperation(_ sender: Any?) { orderOut(nil) }
+}
+
 /// Owns the note icon in the menu bar and the panel it opens.
 @objc(PMMenuBarController)
 @MainActor
@@ -127,8 +146,10 @@ final class MenuBarController: NSObject {
   @objc static let shared = MenuBarController()
 
   private var statusItem: NSStatusItem?
-  private let popover = NSPopover()
+  private var panel: MenuBarPanelWindow?
   private var observer: Any?
+  private var clickMonitor: Any?
+  private var resignObserver: Any?
 
   /// Shows or hides the icon (Settings > General > Menu bar icon).
   @objc func setVisible(_ visible: Bool) {
@@ -144,17 +165,17 @@ final class MenuBarController: NSObject {
     item.button?.lineBreakMode = .byTruncatingTail
     statusItem = item
 
-    popover.behavior = .transient
-    popover.animates = true
-    popover.contentViewController = NSHostingController(rootView: MenuBarPanelView(
-      model: PlayerModel.shared,
-      openWindow: { [weak self] in self?.close(); WindowManager.shared.showMainWindow() },
-      openSettings: { [weak self] in self?.close(); WindowManager.shared.showSettings() }))
-
     observer = PlayerModel.shared.objectWillChange.sink { [weak self] _ in
       DispatchQueue.main.async { self?.refreshButton() }
     }
     refreshButton()
+#if DEBUG
+    // Debug builds: `-PMOpenMenuPanel YES` opens the panel at launch, to check
+    // where it lands without clicking.
+    if UserDefaults.standard.bool(forKey: "PMOpenMenuPanel") {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.open() }
+    }
+#endif
   }
 
   private func remove() {
@@ -177,15 +198,74 @@ final class MenuBarController: NSObject {
   }
 
   @objc private func toggle(_ sender: Any?) {
-    if popover.isShown { close() } else { open() }
+    if panel?.isVisible == true { close() } else { open() }
   }
 
+  private func makePanel() -> MenuBarPanelWindow {
+    let window = MenuBarPanelWindow()
+    let content = MenuBarPanelView(
+      model: PlayerModel.shared,
+      openWindow: { [weak self] in self?.close(); WindowManager.shared.showMainWindow() },
+      openSettings: { [weak self] in self?.close(); WindowManager.shared.showSettings() })
+    let effect = NSVisualEffectView()
+    effect.material = .popover
+    effect.state = .active
+    effect.blendingMode = .behindWindow
+    effect.wantsLayer = true
+    effect.layer?.cornerRadius = 12
+    effect.layer?.masksToBounds = true
+    let host = NSHostingView(rootView: content)
+    host.translatesAutoresizingMaskIntoConstraints = false
+    effect.addSubview(host)
+    NSLayoutConstraint.activate([
+      host.leadingAnchor.constraint(equalTo: effect.leadingAnchor),
+      host.trailingAnchor.constraint(equalTo: effect.trailingAnchor),
+      host.topAnchor.constraint(equalTo: effect.topAnchor),
+      host.bottomAnchor.constraint(equalTo: effect.bottomAnchor),
+    ])
+    window.contentView = effect
+    return window
+  }
+
+  /// Opens the panel just under the icon, kept inside the screen.
   @objc func open() {
-    guard let button = statusItem?.button else { return }
-    popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-    popover.contentViewController?.view.window?.makeKey()
+    guard let button = statusItem?.button, let buttonWindow = button.window else { return }
+    let window = panel ?? makePanel()
+    panel = window
+
+    let anchor = buttonWindow.convertToScreen(button.convert(button.bounds, to: nil))
+    let screen = buttonWindow.screen ?? NSScreen.main
+    let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+    var size = window.contentView?.fittingSize ?? NSSize(width: 300, height: 480)
+    size.height = min(size.height, visible.height - 8)
+
+    var x = anchor.midX - size.width / 2
+    x = max(visible.minX + 6, min(x, visible.maxX - size.width - 6))
+    // Just below the menu bar (the top of the visible area), never above it.
+    let top = min(anchor.minY, visible.maxY) - 4
+    let frame = NSRect(x: x, y: top - size.height, width: size.width, height: size.height)
+    window.setFrame(frame, display: true)
+
     NSApp.activate(ignoringOtherApps: true)
+    window.makeKeyAndOrderFront(nil)
+    button.highlight(true)
+
+    // Close when the user clicks anywhere else or the panel loses focus.
+    clickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) {
+      [weak self] _ in self?.close()
+    }
+    resignObserver = NotificationCenter.default.addObserver(
+      forName: NSWindow.didResignKeyNotification, object: window, queue: .main) { [weak self] _ in
+        MainActor.assumeIsolated { self?.close() }
+      }
   }
 
-  func close() { popover.performClose(nil) }
+  func close() {
+    panel?.orderOut(nil)
+    statusItem?.button?.highlight(false)
+    if let monitor = clickMonitor { NSEvent.removeMonitor(monitor) }
+    clickMonitor = nil
+    if let token = resignObserver { NotificationCenter.default.removeObserver(token) }
+    resignObserver = nil
+  }
 }
