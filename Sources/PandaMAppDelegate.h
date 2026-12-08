@@ -90,6 +90,7 @@
 - (IBAction) updateStatusItemVisibility:(id)sender;
 - (IBAction) updateStatusItem:(id)sender;
 - (IBAction) updateAlwaysOnTop:(id)sender;
+- (IBAction) updateDockIcon:(id)sender;
 /**
  * Log message to PandaM-specific logging facility.
  *

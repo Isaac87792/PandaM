@@ -106,5 +106,6 @@
 
 - (IBAction) statusItemIconChanged:(id)sender;
 - (IBAction) show: (id) sender;
+- (IBAction) proxySettingsChanged:(id)sender;
 
 @end

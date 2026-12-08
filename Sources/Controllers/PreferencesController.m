@@ -1,4 +1,5 @@
 #import "PreferencesController.h"
+#import "PandaM-Swift.h"
 #import "URLConnection.h"
 
 @interface PreferencesController () {
@@ -154,8 +155,7 @@
   BOOL proxyServerValid = [notification.userInfo[@"isValid"] boolValue];
   proxyServerErrorMessage.hidden = proxyServerValid;
   if (!proxyServerValid) {
-    [self showNetwork:nil];
-    [window orderFront:nil];
+    [PMWindowManager.shared showNetworkSettings];
   }
 }
 

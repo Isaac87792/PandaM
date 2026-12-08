@@ -21,11 +21,15 @@ final class WindowManager: NSObject, NSWindowDelegate {
   enum View: String { case compact, expanded }
 
   static let lastViewKey = "pandam.lastView"
+  /// Settings › General › Open PandaM in: compact, expanded, menubar or last.
+  static let launchViewKey = "pandam.launchView"
 
   private var appDelegate: PandaMAppDelegate? { NSApp.delegate as? PandaMAppDelegate }
   private var compactWindow: NSWindow?
   private var expandedWindow: NSWindow?
   private var signInWindow: NSWindow?
+  private var settingsWindow: NSWindow?
+  private let settingsNav = SettingsNavigation()
   private var statusWatch: AnyCancellable?
 
   private var lastView: View {
@@ -45,9 +49,12 @@ final class WindowManager: NSObject, NSWindowDelegate {
       self.show(self.lastView)
     }
     if case .signInNeeded = PlayerModel.shared.status { return }
-    // Menu-bar-only mode starts with no window; the icon brings one back.
-    if UserDefaults.standard.bool(forKey: "statusBarIcon") { return }
-    show(lastView)
+    switch UserDefaults.standard.string(forKey: Self.launchViewKey) ?? "compact" {
+    case "menubar": return          // the menu bar icon brings a window back
+    case "expanded": show(.expanded)
+    case "last": show(lastView)
+    default: show(.compact)
+    }
   }
 
   // MARK: Showing windows
@@ -106,10 +113,17 @@ final class WindowManager: NSObject, NSWindowDelegate {
 
   @objc func showSettings() { showSettings(section: nil) }
 
+  @objc func showNetworkSettings() { showSettings(section: "network") }
+
   func showSettings(section: String?) {
+    if let section, let s = SettingsSection.allCases.first(where: { $0.rawValue.lowercased() == section }) {
+      settingsNav.section = s
+    }
+    if settingsWindow == nil {
+      settingsWindow = SettingsWindow(rootView: SettingsView(model: PlayerModel.shared, nav: settingsNav))
+    }
     NSApp.activate(ignoringOtherApps: true)
-    appDelegate?.preferences?.show(nil)
-    if section == "network" { appDelegate?.preferences?.showNetwork(nil) }
+    settingsWindow?.makeKeyAndOrderFront(nil)
   }
 
   @objc func applyAlwaysOnTop() {
@@ -154,7 +168,17 @@ final class WindowManager: NSObject, NSWindowDelegate {
     windowMenu.insertItem(.separator(), at: 0)
     windowMenu.insertItem(toggle, at: 0)
     windowMenu.insertItem(open, at: 0)
+
+    // The app menu's Settings… (⌘,) opens the new Settings window.
+    if let appMenu = NSApp.mainMenu?.items.first?.submenu,
+       let prefs = appMenu.items.first(where: { $0.keyEquivalent == "," }) {
+      prefs.title = "Settings…"
+      prefs.target = self
+      prefs.action = #selector(menuSettings(_:))
+    }
   }
+
+  @objc private func menuSettings(_ sender: Any?) { showSettings() }
 
   @objc private func menuOpen(_ sender: Any?) { showMainWindow() }
   @objc private func menuToggle(_ sender: Any?) { toggleExpanded() }
