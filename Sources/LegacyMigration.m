@@ -65,7 +65,12 @@ void PMMigrateLegacyDataIfNeeded(void) {
   // Settings: copy every old key the new domain doesn't have yet.
   NSDictionary *old = [defaults persistentDomainForName:kLegacyDefaultsDomain];
   NSDictionary *current = [defaults persistentDomainForName:NSBundle.mainBundle.bundleIdentifier] ?: @{};
+  // Last.fm scrobbling is off by default; it is not carried over.
+  NSSet *notCopied = [NSSet setWithObjects:@"pleaseScrobble", @"pleaseScrobbleLikes",
+                      @"onlyScrobbleLiked", @"hermes.please-scrobble",
+                      @"hermes.please-scrobble-likes", @"hermes.only-scrobble-likes", nil];
   for (NSString *key in old) {
+    if ([notCopied containsObject:key]) continue;
     NSString *newKey = RenamedKey(key);
     if (current[newKey] == nil) {
       [defaults setObject:old[key] forKey:newKey];

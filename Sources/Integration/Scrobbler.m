@@ -41,6 +41,7 @@
 @property (nonatomic, strong) id<ScrobblerEngine> engine;
 @property (nonatomic, strong) id<ScrobblerCredentialStore> credentialStore;
 @property (nonatomic, copy) NSString *sessionToken;
+@property (nonatomic) BOOL storedTokenLoaded;
 @end
 
 /* Shows an alert as a sheet on the key window, or on its own when no window is open. */
@@ -77,7 +78,8 @@ static void PMPresentAlert(NSAlert *alert, void (^completion)(NSModalResponse)) 
 
   _engine = engine;
   _credentialStore = credentialStore;
-  self.sessionToken = [credentialStore fetchSessionToken];
+  // The saved Last.fm key is read from the keychain only when a song is
+  // scrobbled (loadStoredToken), so a launch with scrobbling off never asks.
 
   [[NSNotificationCenter defaultCenter]
     addObserver:self
@@ -193,6 +195,7 @@ typedef void(^ScrobblerCallback)(NSDictionary*);
       (PREF_KEY_BOOL(ONLY_SCROBBLE_LIKED) && [[song nrating] intValue] != 1)) {
     return;
   }
+  [self loadStoredToken];
   if (self.sessionToken == nil) {
     [self fetchSessionToken];
     /* just lose this scrobble; it's not mission critical anyway */
@@ -234,6 +237,7 @@ typedef void(^ScrobblerCallback)(NSDictionary*);
   if (!PREF_KEY_BOOL(PLEASE_SCROBBLE) || !PREF_KEY_BOOL(PLEASE_SCROBBLE_LIKES)){
     return;
   }
+  [self loadStoredToken];
   if (self.sessionToken == nil) {
     /* As above, it's "OK" if we drop this and just fetch a token for now */
     [self fetchSessionToken];
@@ -330,6 +334,15 @@ typedef void(^ScrobblerCallback)(NSDictionary*);
  *
  * If we try to do this with an unauthorized request token, this will invalidate it, so we need to start over.
  */
+/** Reads the saved Last.fm key the first time it is needed. */
+- (void) loadStoredToken {
+  if (self.storedTokenLoaded) return;
+  self.storedTokenLoaded = YES;
+  if (self.sessionToken == nil) {
+    self.sessionToken = [self.credentialStore fetchSessionToken];
+  }
+}
+
 - (void) fetchSessionToken {
   if (inAuthorization)
     return;

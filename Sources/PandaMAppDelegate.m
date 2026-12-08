@@ -291,8 +291,8 @@ static BOOL PMRunningUnitTests(void) {
     [auth show];
   } else {
     [self showLoader];
-    [pandora authenticate:[self getSavedUsername]
-                 password:[self getSavedPassword]
+    [pandora authenticate:savedUsername
+                 password:savedPassword
                   request:nil];
   }
 
