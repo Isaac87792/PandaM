@@ -49,6 +49,31 @@ final class PlayerModel: NSObject, ObservableObject {
     let id: String          // Pandora station token
     let name: String
     let isShuffle: Bool
+    var canRename = true
+  }
+
+  struct StationMode: Equatable, Identifiable {
+    let id: String
+    let name: String
+  }
+
+  struct SearchResult: Equatable, Identifiable {
+    let id: String          // Pandora music token
+    let name: String
+    let isArtist: Bool
+  }
+
+  enum SortOrder: Int, CaseIterable {
+    // Values match SORT_* in PreferencesController.h.
+    case dateOldest = 0, dateNewest = 1, nameAZ = 2, nameZA = 3
+    var label: String {
+      switch self {
+      case .nameAZ: return "Name A–Z"
+      case .nameZA: return "Name Z–A"
+      case .dateNewest: return "Newest first"
+      case .dateOldest: return "Oldest first"
+      }
+    }
   }
 
   // MARK: Published state
@@ -64,8 +89,16 @@ final class PlayerModel: NSObject, ObservableObject {
   @Published private(set) var isSignedIn = false
   @Published private(set) var volume: Int = 0
   @Published private(set) var status: Status = .starting
+  @Published private(set) var modes: [StationMode] = []
+  @Published private(set) var currentModeID: String?
+  @Published private(set) var searchResults: [SearchResult] = []
+  @Published private(set) var isSearching = false
+  @Published private(set) var sortOrder: SortOrder =
+    SortOrder(rawValue: UserDefaults.standard.integer(forKey: "sortStations")) ?? .nameAZ
 
   private var started = false
+  private var historySongs: [String: Song] = [:]
+  private var modesStationID: String?
   private var progressTimer: Timer?
 
   private override init() {
@@ -91,6 +124,8 @@ final class PlayerModel: NSObject, ObservableObject {
       .PandoraDidAuthenticate,
       .PandoraDidLogOut,
       .HistoryControllerDidPlaySongDistributed,
+      .PandoraDidLoadStationModes,
+      .PandoraDidLoadSearchResults,
       .ASStatusChanged,
       NSNotification.Name(ASNewSongPlaying),
     ]
@@ -113,7 +148,11 @@ final class PlayerModel: NSObject, ObservableObject {
   // Notifications may arrive on any thread; state is only touched on main.
   @objc nonisolated private func coreDidChange(_ note: Notification) {
     let name = note.name
+    let info = note.userInfo
     Task { @MainActor in
+      if name == .PandoraDidLoadStationModes { self.takeModes(info) }
+      if name == .PandoraDidLoadSearchResults { self.takeSearchResults(info) }
+      if name == .StationDidPlaySong { self.fetchModesIfNeeded() }
       if name == .StationDidPlaySong || name == .PandoraDidLoadStations
           || name == .PandoraDidAuthenticate || name == NSNotification.Name(ASNewSongPlaying) {
         self.status = .ready
@@ -171,10 +210,14 @@ final class PlayerModel: NSObject, ObservableObject {
     artwork = app.playback?.artImage
 
     stations = (app.pandora?.stations as? [Station] ?? []).map {
-      StationInfo(id: $0.token ?? "", name: $0.name ?? "", isShuffle: $0.isQuickMix)
+      StationInfo(id: $0.token ?? "", name: $0.name ?? "", isShuffle: $0.isQuickMix,
+                  canRename: $0.allowRename && !$0.isQuickMix)
     }
 
-    recentlyPlayed = (app.history?.songs as? [Song] ?? []).map(Self.track(from:))
+    let songs = app.history?.songs as? [Song] ?? []
+    recentlyPlayed = songs.map(Self.track(from:))
+    historySongs = Dictionary(songs.compactMap { s in s.token.map { ($0, s) } },
+                              uniquingKeysWith: { a, _ in a })
     volume = app.playback?.integerVolume() ?? 0
 
     refreshProgress()
@@ -235,6 +278,98 @@ final class PlayerModel: NSObject, ObservableObject {
     guard let t = track else { return }
     NSPasteboard.general.clearContents()
     NSPasteboard.general.setString("\(t.title) — \(t.artist)", forType: .string)
+  }
+
+  // MARK: Stations
+
+  private var pandora: Pandora? { appDelegate?.pandora }
+
+  private func station(_ id: String) -> Station? {
+    (pandora?.stations as? [Station])?.first { $0.token == id }
+  }
+
+  func sort(by order: SortOrder) {
+    sortOrder = order
+    UserDefaults.standard.set(order.rawValue, forKey: "sortStations")
+    pandora?.sortStations(order.rawValue)
+    refreshAll()
+  }
+
+  func rename(stationID: String, to name: String) {
+    let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty, let token = station(stationID)?.token else { return }
+    pandora?.renameStation(token, to: trimmed)
+  }
+
+  func delete(stationID: String) {
+    guard let token = station(stationID)?.token else { return }
+    pandora?.removeStation(token)
+  }
+
+  func search(_ text: String) {
+    let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !query.isEmpty else { searchResults = []; return }
+    isSearching = true
+    pandora?.search(query)
+  }
+
+  func createStation(from result: SearchResult) {
+    searchResults = []
+    pandora?.createStation(result.id)
+  }
+
+  private func takeSearchResults(_ info: [AnyHashable: Any]?) {
+    isSearching = false
+    let artists = (info?["Artists"] as? [PandoraSearchResult] ?? []).map {
+      SearchResult(id: $0.value ?? "", name: $0.name ?? "", isArtist: true)
+    }
+    let songs = (info?["Songs"] as? [PandoraSearchResult] ?? []).map {
+      SearchResult(id: $0.value ?? "", name: $0.name ?? "", isArtist: false)
+    }
+    searchResults = (artists + songs).filter { !$0.id.isEmpty }
+  }
+
+  // MARK: Station modes
+
+  private func fetchModesIfNeeded() {
+    guard let station = playingStation, station.token != modesStationID else { return }
+    modesStationID = station.token
+    modes = []
+    currentModeID = nil
+    pandora?.fetchStationModes(for: station)
+  }
+
+  private func takeModes(_ info: [AnyHashable: Any]?) {
+    let list = info?["modes"] as? [[String: Any]] ?? []
+    modes = list.compactMap { entry in
+      guard let id = entry["identifier"] as? String, let name = entry["name"] as? String,
+            !id.isEmpty, !name.isEmpty else { return nil }
+      return StationMode(id: id, name: name)
+    }
+    let current = info?["currentModeId"] as? String
+    currentModeID = (current?.isEmpty == false) ? current
+      : list.first(where: { ($0["current"] as? Bool) == true })?["identifier"] as? String
+  }
+
+  func setMode(_ id: String) {
+    guard let station = playingStation else { return }
+    currentModeID = id
+    pandora?.setMode(id, for: station)
+  }
+
+  var currentModeName: String? {
+    modes.first { $0.id == currentModeID }?.name
+  }
+
+  // MARK: Recently played
+
+  func rate(historyTrack track: Track, liked: Bool) {
+    guard let song = historySongs[track.id] else { return }
+    pandora?.rateSong(song, as: liked)
+  }
+
+  func openInPandora(_ track: Track) {
+    if let url = track.titleURL { NSWorkspace.shared.open(url) }
   }
 
   func setVolume(_ value: Int) {

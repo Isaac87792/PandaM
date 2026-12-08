@@ -23,6 +23,7 @@ final class WindowManager: NSObject, NSWindowDelegate {
 
   private var appDelegate: PandaMAppDelegate? { NSApp.delegate as? PandaMAppDelegate }
   private var compactWindow: NSWindow?
+  private var expandedWindow: NSWindow?
 
   private var lastView: View {
     get { View(rawValue: UserDefaults.standard.string(forKey: Self.lastViewKey) ?? "") ?? .compact }
@@ -51,14 +52,11 @@ final class WindowManager: NSObject, NSWindowDelegate {
     NSApp.activate(ignoringOtherApps: true)
     switch view {
     case .compact:
-      // Until the new sign-in screen exists, sign-in lives in the old window.
-      if case .signInNeeded = PlayerModel.shared.status {} else {
-        appDelegate?.window?.orderOut(nil)
-      }
+      expandedWindow?.orderOut(nil)
       compact.makeKeyAndOrderFront(nil)
     case .expanded:
       compactWindow?.orderOut(nil)
-      appDelegate?.activate(nil)
+      expanded.makeKeyAndOrderFront(nil)
     }
     applyAlwaysOnTop()
   }
@@ -66,12 +64,12 @@ final class WindowManager: NSObject, NSWindowDelegate {
   /// Hide to menu bar: the window goes, the music keeps playing.
   @objc func hideToMenuBar() {
     compactWindow?.orderOut(nil)
-    appDelegate?.window?.orderOut(nil)
+    expandedWindow?.orderOut(nil)
   }
 
   /// Something needs the user's attention (an error): bring a window up.
   @objc func showAttention() {
-    if compactWindow?.isVisible == true || appDelegate?.window?.isVisible == true { return }
+    if compactWindow?.isVisible == true || expandedWindow?.isVisible == true { return }
     show(lastView)
   }
 
@@ -83,6 +81,17 @@ final class WindowManager: NSObject, NSWindowDelegate {
   @objc func applyAlwaysOnTop() {
     let onTop = UserDefaults.standard.bool(forKey: "alwaysOnTop")
     compactWindow?.level = onTop ? .floating : .normal
+  }
+
+  private var expanded: NSWindow {
+    if let window = expandedWindow { return window }
+    let window = ExpandedPlayerWindow(rootView: ExpandedPlayerView(
+      model: PlayerModel.shared,
+      compact: { [weak self] in self?.show(.compact) },
+      openSettings: { [weak self] in self?.showSettings() }))
+    window.delegate = self
+    expandedWindow = window
+    return window
   }
 
   private var compact: NSWindow {
