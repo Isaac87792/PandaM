@@ -36,10 +36,10 @@ struct CompactPlayerView: View {
         HStack(spacing: 2) {
           TransportControls(model: model, showTired: false, size: 26)
           Divider().frame(height: 18).padding(.horizontal, 4)
-          IconButton(symbol: "menubar.arrow.up.rectangle",
-                     help: "Hide to menu bar (music keeps playing)", size: 24, action: hide)
           VolumeSlider(model: model, compact: true).frame(width: 64)
           IconButton(symbol: "gearshape", help: "Settings (⌘,)", size: 24, action: openSettings)
+          IconButton(symbol: "menubar.arrow.up.rectangle",
+                     help: "Hide to menu bar (music keeps playing)", size: 24, action: hide)
           IconButton(symbol: "arrow.up.left.and.arrow.down.right",
                      help: "Expand to full window (⌘E)", size: 24, action: expand)
         }
