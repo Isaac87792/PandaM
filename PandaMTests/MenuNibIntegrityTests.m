@@ -84,6 +84,18 @@
   }
 }
 
+- (void)testSignOutItemCallsLogout {
+  NSError *error = nil;
+  NSXMLDocument *document = [self mainMenuDocumentWithError:&error];
+  XCTAssertNotNil(document);
+  NSArray<NSXMLNode *> *nodes = [document nodesForXPath:@"//action[@id='1517']" error:&error];
+  XCTAssertEqual(nodes.count, 1);
+  NSString *selector = [[(NSXMLElement *)nodes.firstObject attributeForName:@"selector"] stringValue];
+  XCTAssertEqualObjects(selector, @"logout:");
+  XCTAssertTrue([NSClassFromString(@"AuthController") instancesRespondToSelector:NSSelectorFromString(selector)],
+                @"Sign Out must call a method AuthController has");
+}
+
 - (void)testMainMenuNibDoesNotForceAquaAppearance {
   NSError *error = nil;
   NSXMLDocument *document = [self mainMenuDocumentWithError:&error];

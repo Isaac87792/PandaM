@@ -148,7 +148,7 @@
                             </menuItem>
                             <menuItem title="Sign Out" keyEquivalent="L" id="896">
                                 <connections>
-                                    <action selector="logout" target="659" id="1517" />
+                                    <action selector="logout:" target="659" id="1517" />
                                 </connections>
                             </menuItem>
                             <menuItem isSeparatorItem="YES" id="878" />
