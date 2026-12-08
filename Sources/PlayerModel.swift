@@ -65,9 +65,10 @@ final class PlayerModel: NSObject, ObservableObject {
 
   enum SortOrder: Int, CaseIterable {
     // Values match SORT_* in PreferencesController.h.
-    case dateOldest = 0, dateNewest = 1, nameAZ = 2, nameZA = 3
+    case recent = 4, nameAZ = 2, nameZA = 3, dateNewest = 1, dateOldest = 0
     var label: String {
       switch self {
+      case .recent: return "Recently played"
       case .nameAZ: return "Name A–Z"
       case .nameZA: return "Name Z–A"
       case .dateNewest: return "Newest first"
@@ -152,7 +153,10 @@ final class PlayerModel: NSObject, ObservableObject {
     Task { @MainActor in
       if name == .PandoraDidLoadStationModes { self.takeModes(info) }
       if name == .PandoraDidLoadSearchResults { self.takeSearchResults(info) }
-      if name == .StationDidPlaySong { self.fetchModesIfNeeded() }
+      if name == .StationDidPlaySong {
+        self.fetchModesIfNeeded()
+        self.notePlayed(note: nil)
+      }
       if name == .StationDidPlaySong || name == .PandoraDidLoadStations
           || name == .PandoraDidAuthenticate || name == NSNotification.Name(ASNewSongPlaying) {
         self.status = .ready
@@ -286,6 +290,18 @@ final class PlayerModel: NSObject, ObservableObject {
 
   private func station(_ id: String) -> Station? {
     (pandora?.stations as? [Station])?.first { $0.token == id }
+  }
+
+  /// Remembers when the playing station last played, for "Recently played".
+  private func notePlayed(note: Notification?) {
+    guard let token = playingStation?.token else { return }
+    var played = UserDefaults.standard.dictionary(forKey: "pandam.stationLastPlayed") ?? [:]
+    played[token] = Date()
+    // Forget stations that no longer exist on the account.
+    let known = Set((pandora?.stations as? [Station] ?? []).compactMap { $0.token })
+    if !known.isEmpty { played = played.filter { known.contains($0.key) } }
+    UserDefaults.standard.set(played, forKey: "pandam.stationLastPlayed")
+    if sortOrder == .recent { pandora?.sortStations(SortOrder.recent.rawValue) }
   }
 
   func sort(by order: SortOrder) {

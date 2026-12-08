@@ -68,6 +68,10 @@
 #define SORT_DATE_DSC 1
 #define SORT_NAME_ASC 2
 #define SORT_NAME_DSC 3
+#define SORT_RECENT   4   // most recently played first
+
+/// Station token -> NSDate it last started playing (for SORT_RECENT).
+#define STATION_LAST_PLAYED        @"pandam.stationLastPlayed"
 
 #define GROWL_TYPE_GROWL 0
 #define GROWL_TYPE_OSX   1

@@ -769,11 +769,23 @@ static NSString *hierrs[] = {
 #pragma mark Sort stations in UI
 
 - (void) sortStations:(NSInteger)sort {
+  NSDictionary *lastPlayed = [[NSUserDefaults standardUserDefaults]
+                               dictionaryForKey:STATION_LAST_PLAYED];
   [_stations sortUsingComparator:  // Use _stations directly
    ^NSComparisonResult (Station *s1, Station *s2) {
      // keep Shuffle/QuickMix at the top of the list
      if ([s1 isQuickMix]) return NSOrderedAscending;
      if ([s2 isQuickMix]) return NSOrderedDescending;
+
+     if (sort == SORT_RECENT) {
+       // Most recently played first; never-played stations after, by name.
+       NSDate *d1 = s1.token ? lastPlayed[s1.token] : nil;
+       NSDate *d2 = s2.token ? lastPlayed[s2.token] : nil;
+       if (d1 && d2) return [d2 compare:d1];
+       if (d1) return NSOrderedAscending;
+       if (d2) return NSOrderedDescending;
+       return [[s1 name] caseInsensitiveCompare:[s2 name]];
+     }
 
      NSInteger factor = (sort == SORT_NAME_DSC || sort == SORT_DATE_DSC) ? -1 : 1;
      if (sort == SORT_NAME_ASC || sort == SORT_NAME_DSC)
