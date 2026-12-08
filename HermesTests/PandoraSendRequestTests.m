@@ -25,6 +25,7 @@ typedef void(^PandoraCallback)(NSDictionary *);
 
 @interface Pandora : NSObject
 - (BOOL)sendRequest:(PandoraRequest *)request;
+@property (readonly) PandoraRequest *lastFailedRequest;
 @end
 
 extern NSString * const PandoraDidErrorNotification;
@@ -144,6 +145,9 @@ static id StubConnectionForRequest(id self, SEL _cmd, NSURLRequest *request, URL
 
   [self waitForExpectations:@[expectation] timeout:1.0];
   [[NSNotificationCenter defaultCenter] removeObserver:token];
+
+  // Try Again and the auto-retry resend this; it stays out of the notification.
+  XCTAssertEqual(pandora.lastFailedRequest, request);
 }
 
 @end

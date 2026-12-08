@@ -94,6 +94,10 @@ typedef void(^PandoraCallback)(NSDictionary*);
 @property (strong) NSDictionary *device;
 @property (retain) NSNumber *cachedSubscriberStatus;
 
+/// The request whose failure was announced by the latest
+/// PandoraDidErrorNotification, for resending it (Try Again, auto-retry).
+@property (readonly) PandoraRequest *lastFailedRequest;
+
 #pragma mark - Error handling
 
 + (NSString*) stringForErrorCode: (int) code;
