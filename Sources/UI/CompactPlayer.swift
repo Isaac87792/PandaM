@@ -22,17 +22,17 @@ struct CompactPlayerView: View {
 
   var body: some View {
     HStack(spacing: 0) {
-      VStack(alignment: .leading, spacing: 4) {
-        // Leaves room for the window buttons, which sit at the top-left.
-        HStack(spacing: 0) {
-          Color.clear.frame(width: 64, height: 1)
-          Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-            .help(title)
-        }
-        .frame(height: 18)
+      VStack(alignment: .leading, spacing: 2) {
+        // The window buttons sit on this first row, top-left.
+        Color.clear.frame(height: 16)
+        // Song title left-aligned, directly above the artist.
+        Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .help(title)
         Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+          .frame(maxWidth: .infinity, alignment: .leading)
           .help(subtitle)
-        statusOrProgress.padding(.top, 2)
+        statusOrProgress.padding(.top, 3)
         HStack(spacing: 2) {
           TransportControls(model: model, showTired: false, size: 26)
           Divider().frame(height: 18).padding(.horizontal, 4)
@@ -47,7 +47,8 @@ struct CompactPlayerView: View {
       }
       .padding(.leading, 12)
       .padding(.trailing, 10)
-      .padding(.vertical, 8)
+      .padding(.top, 6)
+      .padding(.bottom, 8)
       .frame(maxWidth: .infinity, alignment: .leading)
 
       ArtworkView(image: model.artwork, corner: 0)
