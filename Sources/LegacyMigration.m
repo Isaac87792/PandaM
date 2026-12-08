@@ -11,12 +11,10 @@
 // can be carried over.
 static NSString * const kLegacyDefaultsDomain = @"com.dtseto.ApolloGene";
 static NSString * const kLegacyKeychainService = @"Hermes";
-static NSString * const kLegacyLastFMItem = @"hermes-lastfm-sk";
 static NSString * const kLegacySupportFolder = @"~/Library/Application Support/Hermes";
 
 static NSString * const kMigratedKey = @"pandam.legacyMigrated";
 static NSString * const kUsernameKey = @"pandora.username";
-static NSString * const kLastFMItem = @"pandam-lastfm-sk";
 static NSString * const kSupportFolder = @"~/Library/Application Support/PandaM";
 
 static NSString *RenamedKey(NSString *key) {
@@ -65,17 +63,21 @@ void PMMigrateLegacyDataIfNeeded(void) {
   // Settings: copy every old key the new domain doesn't have yet.
   NSDictionary *old = [defaults persistentDomainForName:kLegacyDefaultsDomain];
   NSDictionary *current = [defaults persistentDomainForName:NSBundle.mainBundle.bundleIdentifier] ?: @{};
+  // Last.fm scrobbling was removed from PandaM; its settings are not copied.
+  NSSet *notCopied = [NSSet setWithObjects:@"pleaseScrobble", @"pleaseScrobbleLikes",
+                      @"onlyScrobbleLiked", @"hermes.please-scrobble",
+                      @"hermes.please-scrobble-likes", @"hermes.only-scrobble-likes", nil];
   for (NSString *key in old) {
+    if ([notCopied containsObject:key]) continue;
     NSString *newKey = RenamedKey(key);
     if (current[newKey] == nil) {
       [defaults setObject:old[key] forKey:newKey];
     }
   }
 
-  // Sign-ins: the Pandora password (stored under the username) and the
-  // Last.fm session key. Reading the old item may make macOS ask once.
+  // Sign-in: the Pandora password (stored under the username). Reading
+  // the old item may make macOS ask once.
   CopyKeychainItem([defaults stringForKey:kUsernameKey], [defaults stringForKey:kUsernameKey]);
-  CopyKeychainItem(kLegacyLastFMItem, kLastFMItem);
 
   // Saved stations and history.
   NSFileManager *fm = NSFileManager.defaultManager;

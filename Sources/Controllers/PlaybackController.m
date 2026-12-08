@@ -50,10 +50,6 @@ BOOL playOnStart = YES;
 - (void) awakeFromNib {
   NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
 
-  // Progress also decides when a song is scrobbled, so it runs whether or not
-  // a window is showing.
-  [self startUpdatingProgress];
-
   [center
      addObserver:self
      selector:@selector(songPlayed:)
@@ -268,20 +264,9 @@ BOOL playOnStart = YES;
   return YES;
 }
 
-/* Called once a second; decides when the song has played long enough to scrobble */
+/* Called once a second while the progress timer runs. Nothing needs it
+   since Last.fm scrobbling was removed; the player model keeps its own clock. */
 - (void)updateProgress: (NSTimer *)updatedTimer {
-  double prog, dur;
-
-  if (![playing progress:&prog] || ![playing duration:&dur]) {
-    return;
-  }
-
-  /* See http://www.last.fm/api/scrobbling#when-is-a-scrobble-a-scrobble for
-     figuring out when a track should be scrobbled */
-  if (!scrobbleSent && dur > 30 && (prog * 2 > dur || prog > 4 * 60)) {
-    scrobbleSent = YES;
-    [SCROBBLER scrobble:[playing playingSong] state:FinalStatus];
-  }
 }
 
 // nil = no image available
@@ -346,8 +331,6 @@ BOOL playOnStart = YES;
     // Re-associate it so Now Playing can safely publish it for the new song.
     [self setArtImage:self.artImage];
   }
-
-  scrobbleSent = NO;
 
   if (remoteCommandCenter != nil) {
     remoteCommandCenter.likeCommand.active = ([[song nrating] intValue] == 1);

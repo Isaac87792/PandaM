@@ -242,7 +242,6 @@
                 <outlet property="networkManager" destination="2136" id="2272" />
                 <outlet property="playback" destination="835" id="836" />
                 <outlet property="preferences" destination="1114" id="2335" />
-                <outlet property="scrobbler" destination="2007" id="2008" />
                 <outlet property="station" destination="1730" id="1760" />
                 <outlet property="stations" destination="537" id="1236" />
             </connections>
@@ -279,7 +278,6 @@
                 <outlet property="window" destination="1641" id="1753" />
             </connections>
         </customObject>
-        <customObject id="2007" customClass="Scrobbler" />
         <customObject id="2136" customClass="NetworkConnection" />
         <window title="Edit Station" separatorStyle="line" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" hasShadow="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" frameAutosaveName="Edit Station" animationBehavior="default" toolbarStyle="expanded" id="1641" userLabel="Edit Station Window">
             <windowStyleMask key="styleMask" titled="YES" closable="YES" miniaturizable="YES" resizable="YES" />

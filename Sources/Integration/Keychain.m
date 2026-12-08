@@ -8,6 +8,16 @@
 #import "Keychain.h"
 #import <Security/Security.h>
 
+/* Secrets already read or saved during this launch. Each keychain read can
+   make macOS ask for the Mac's password (an app signed only for this Mac is
+   new to the keychain after every update), so each item is read once. */
+static NSMutableDictionary *SecretCache(void) {
+  static NSMutableDictionary *cache = nil;
+  static dispatch_once_t once;
+  dispatch_once(&once, ^{ cache = [[NSMutableDictionary alloc] init]; });
+  return cache;
+}
+
 
 BOOL KeychainSetItem(NSString* username, NSString* password) {
     if (!username || !password) {
@@ -43,12 +53,19 @@ BOOL KeychainSetItem(NSString* username, NSString* password) {
         [newItem release];
     }
     
+    if (status == errSecSuccess) {
+        @synchronized (SecretCache()) { SecretCache()[username] = [[password copy] autorelease]; }
+    }
     return status == errSecSuccess;
 }
 
 NSString *KeychainGetPassword(NSString* username) {
     if (!username) {
         return nil;
+    }
+    @synchronized (SecretCache()) {
+        NSString *cached = SecretCache()[username];
+        if (cached != nil) return [[cached retain] autorelease];
     }
     
     NSDictionary *query = [NSDictionary dictionaryWithObjectsAndKeys:
@@ -70,6 +87,9 @@ NSString *KeychainGetPassword(NSString* username) {
     NSString *password = [[[NSString alloc] initWithData:passwordData
                                               encoding:NSUTF8StringEncoding] autorelease];
     CFRelease(result);
+    if (password != nil) {
+        @synchronized (SecretCache()) { SecretCache()[username] = password; }
+    }
     
     return password;
 
