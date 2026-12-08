@@ -74,11 +74,9 @@ struct SignInView: View {
 
   private var form: some View {
     VStack(spacing: 0) {
-      RoundedRectangle(cornerRadius: 14, style: .continuous)
-        .fill(LinearGradient(colors: [PM.accent, .purple], startPoint: .topLeading, endPoint: .bottomTrailing))
-        .overlay(Image(systemName: "music.note").font(.system(size: 24, weight: .semibold)).foregroundStyle(.white))
-        .frame(width: 54, height: 54)
-        .padding(.bottom, 10)
+      Image(nsImage: NSApp.applicationIconImage ?? NSImage())
+        .resizable().frame(width: 64, height: 64)
+        .padding(.bottom, 6)
       Text("Sign in to Pandora").font(.system(size: 16, weight: .semibold))
       Text("Use the email and password of your Pandora account.")
         .font(.system(size: 12)).foregroundStyle(.secondary).multilineTextAlignment(.center)

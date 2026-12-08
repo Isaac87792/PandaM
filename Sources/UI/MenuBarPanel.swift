@@ -188,14 +188,43 @@ final class MenuBarController: NSObject {
   /// Keeps the icon (and the song title, if that setting is on) current.
   @objc func refreshButton() {
     guard let button = statusItem?.button else { return }
-    let image = NSImage(systemSymbolName: "music.note", accessibilityDescription: "PandaM")
-    image?.isTemplate = true
-    button.image = image
+    button.image = Self.glyph
     let showTitle = UserDefaults.standard.bool(forKey: "statusBarShowSongTitle")
     let title = showTitle ? (PlayerModel.shared.track?.title ?? "") : ""
     button.title = title.isEmpty ? "" : " " + String(title.prefix(30))
     button.toolTip = PlayerModel.shared.track.map { "\($0.title) · \($0.artist)" } ?? "PandaM"
   }
+
+  /// The PandaM menu bar symbol: the app icon's panda in headphones, drawn
+  /// as a one-colour template so macOS tints it for dark and light menu bars.
+  static let glyph: NSImage = {
+    let image = NSImage(size: NSSize(width: 16, height: 16), flipped: true) { _ in
+      NSColor.black.set()
+      let band = NSBezierPath()
+      band.move(to: NSPoint(x: 2.6, y: 9))
+      band.curve(to: NSPoint(x: 8, y: 2.6), controlPoint1: NSPoint(x: 2.6, y: 4.73),
+                 controlPoint2: NSPoint(x: 4.4, y: 2.6))
+      band.curve(to: NSPoint(x: 13.4, y: 9), controlPoint1: NSPoint(x: 11.6, y: 2.6),
+                 controlPoint2: NSPoint(x: 13.4, y: 4.73))
+      band.lineWidth = 1.3
+      band.lineCapStyle = .round
+      band.stroke()
+      for x in [1.6, 11.8] {
+        NSBezierPath(roundedRect: NSRect(x: x, y: 7.6, width: 2.6, height: 4.4),
+                     xRadius: 1.2, yRadius: 1.2).fill()
+      }
+      let face = NSBezierPath(ovalIn: NSRect(x: 4.1, y: 5.7, width: 7.8, height: 7.8))
+      face.lineWidth = 1.2
+      face.stroke()
+      for x in [6.6, 9.4] {
+        NSBezierPath(ovalIn: NSRect(x: x - 1, y: 8.2, width: 2, height: 2)).fill()
+      }
+      return true
+    }
+    image.isTemplate = true
+    image.accessibilityDescription = "PandaM"
+    return image
+  }()
 
   @objc private func toggle(_ sender: Any?) {
     if panel?.isVisible == true { close() } else { open() }
