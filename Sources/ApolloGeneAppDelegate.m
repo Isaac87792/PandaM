@@ -1035,7 +1035,7 @@ static void DummyPacketsProc(void *inClientData,
           [auth authenticationFailed:notification error:err];
         } else {
           // Create a local copy of the request
-          PandoraRequest *originalRequest = [info[@"request"] copy];
+          PandoraRequest *originalRequest = [[pandora lastFailedRequest] copy];
           NSLog(@"[DEBUG] Have credentials, reauthing with request: %@", originalRequest);
           
           // Do logout and re-auth with proper sequencing
@@ -1074,7 +1074,7 @@ static void DummyPacketsProc(void *inClientData,
     }
   }
   NSLog(@"[DEBUG] General error handling, showing error view");
-  lastRequest = [notification userInfo][@"request"];
+  lastRequest = [pandora lastFailedRequest];
   [self setCurrentView:errorView];
   [errorLabel setStringValue:err];
   [window orderFront:nil];

@@ -1062,6 +1062,11 @@ static NSString *hierrs[] = {
       }
     }
     
+    // Kept here rather than in the notification, which must not carry the
+    // request body (it can hold sign-in details). The app delegate resends it
+    // for Try Again, the auto-retry, and after re-authenticating.
+    self->_lastFailedRequest = request;
+
     NSLog(@"[DEBUG] Posting error notification with info: %@", info);
     NSLog(@"[DEBUG] Error call stack: %@", [NSThread callStackSymbols]);
     
