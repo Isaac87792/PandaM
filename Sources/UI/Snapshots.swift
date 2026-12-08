@@ -1,0 +1,53 @@
+//
+//  Snapshots.swift
+//  PandaM
+//
+//  Debug builds only: `PandaM -PMSnapshotDir <folder>` draws each new screen
+//  with sample data into PNG files and quits, without signing in. Used to
+//  check the interface without touching a Pandora account.
+//
+
+#if DEBUG
+import AppKit
+import SwiftUI
+
+@objc(PMSnapshots)
+@MainActor
+final class Snapshots: NSObject {
+
+  /// Returns YES when snapshot mode ran (the app then quits).
+  @objc static func runIfRequested() -> Bool {
+    guard let dir = UserDefaults.standard.string(forKey: "PMSnapshotDir") else { return false }
+    let model = PlayerModel.shared
+    model.loadSampleData()
+    for scheme in [ColorScheme.dark, .light] {
+      let suffix = scheme == .dark ? "dark" : "light"
+      NSApp.appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)
+      for (name, view) in views(model) {
+        render(view.environment(\.colorScheme, scheme), to: "\(dir)/\(name)-\(suffix).png")
+      }
+    }
+    return true
+  }
+
+  private static func views(_ model: PlayerModel) -> [(String, AnyView)] {
+    [
+      ("menubar-panel", AnyView(MenuBarPanelView(model: model, openWindow: {}, openSettings: {}))),
+    ]
+  }
+
+  private static func render<V: View>(_ view: V, to path: String) {
+    // Draw through a real window so materials and controls look as they do on screen.
+    let host = NSHostingView(rootView: view.background(Color(nsColor: .windowBackgroundColor)))
+    host.frame.size = host.fittingSize
+    let window = NSWindow(contentRect: host.frame, styleMask: [.borderless],
+                          backing: .buffered, defer: false)
+    window.contentView = host
+    host.layoutSubtreeIfNeeded()
+    host.display()
+    guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
+    host.cacheDisplay(in: host.bounds, to: rep)
+    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+  }
+}
+#endif

@@ -17,3 +17,4 @@
 #import "Controllers/PlaybackController.h"
 #import "Controllers/HistoryController.h"
 #import "Controllers/StationsController.h"
+#import "Controllers/PreferencesController.h"

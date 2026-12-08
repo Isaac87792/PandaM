@@ -39,6 +39,7 @@
 #define STATUS_BAR_ICON_BW         @"statusBarIconBlackWhite"
 #define STATUS_BAR_ICON_ALBUM      @"statusBarIconAlbumArt"
 #define STATUS_BAR_SHOW_SONG       @"statusBarShowSongTitle"
+#define MENU_BAR_ICON              @"pandam.menuBarIcon"
 #define ALWAYS_ON_TOP              @"alwaysOnTop"
 #define PAUSE_ON_SCREENSAVER_START @"pauseOnScreensaverStart"
 #define PLAY_ON_SCREENSAVER_STOP   @"playOnScreensaverStop"

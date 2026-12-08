@@ -15,6 +15,7 @@
 
 - (void)tearDown {
   [[NSUserDefaults standardUserDefaults] removeObjectForKey:STATUS_BAR_ICON];
+  [[NSUserDefaults standardUserDefaults] removeObjectForKey:MENU_BAR_ICON];
   [super tearDown];
 }
 
@@ -25,8 +26,17 @@
   XCTAssertFalse([delegate applicationShouldTerminateAfterLastWindowClosed:NSApp]);
 }
 
+- (void)testClosingLastWindowKeepsPandaMRunningWithMenuBarIcon {
+  [[NSUserDefaults standardUserDefaults] setBool:NO forKey:STATUS_BAR_ICON];
+  [[NSUserDefaults standardUserDefaults] setBool:YES forKey:MENU_BAR_ICON];
+  PandaMAppDelegate *delegate = [[PandaMAppDelegate alloc] init];
+
+  XCTAssertFalse([delegate applicationShouldTerminateAfterLastWindowClosed:NSApp]);
+}
+
 - (void)testClosingLastWindowQuitsPandaMWithoutStatusItem {
   [[NSUserDefaults standardUserDefaults] setBool:NO forKey:STATUS_BAR_ICON];
+  [[NSUserDefaults standardUserDefaults] setBool:NO forKey:MENU_BAR_ICON];
   PandaMAppDelegate *delegate = [[PandaMAppDelegate alloc] init];
 
   XCTAssertTrue([delegate applicationShouldTerminateAfterLastWindowClosed:NSApp]);

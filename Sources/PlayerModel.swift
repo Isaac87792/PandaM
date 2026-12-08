@@ -194,6 +194,34 @@ final class PlayerModel: NSObject, ObservableObject {
   // MARK: Debug
 
 #if DEBUG
+  /// Fills the model with made-up data so the screens can be drawn without
+  /// signing in (snapshot mode, see Snapshots.swift).
+  func loadSampleData() {
+    let names = ["The Piano Guys Radio", "George Winston Radio", "Classical Crossover",
+                 "Yiruma Radio", "Ludovico Einaudi Radio", "Lo-fi Beats"]
+    stations = [StationInfo(id: "shuffle", name: "Shuffle", isShuffle: true)]
+      + names.map { StationInfo(id: $0, name: $0, isShuffle: false) }
+    currentStationID = names[0]
+    track = Track(id: "1", title: "The Cello Song", artist: "The Piano Guys",
+                  album: "The Piano Guys", rating: .liked, titleURL: nil,
+                  artistURL: nil, albumURL: nil, artURL: nil)
+    recentlyPlayed = [
+      ("Variations on the Kanon", "George Winston", Rating.none),
+      ("Canon in D", "Brian Crain", .liked),
+      ("Kiss the Rain", "Yiruma", .none),
+      ("Nuvole Bianche", "Ludovico Einaudi", .disliked),
+    ].enumerated().map { i, t in
+      Track(id: "r\(i)", title: t.0, artist: t.1, album: "", rating: t.2,
+            titleURL: nil, artistURL: nil, albumURL: nil, artURL: nil)
+    }
+    isPlaying = true
+    isSignedIn = true
+    elapsed = 84
+    duration = 220
+    volume = 65
+    started = true   // keep the core from overwriting the sample
+  }
+
   private func installDebugMenu() {
     guard let mainMenu = NSApp.mainMenu,
           mainMenu.item(withTitle: "Debug") == nil else { return }

@@ -129,6 +129,10 @@ static void DummyPacketsProc(void *inClientData,
     }
 }
 
+static BOOL PMRunningUnitTests(void) {
+  return NSProcessInfo.processInfo.environment[@"XCTestConfigurationFilePath"] != nil;
+}
+
 #pragma mark - NSApplicationDelegate
 
 - (BOOL) applicationShouldHandleReopen:(NSApplication *)theApplication
@@ -259,6 +263,13 @@ static void DummyPacketsProc(void *inClientData,
 #pragma mark - NSApplication notifications
 
 - (void)applicationWillFinishLaunching:(NSNotification *)notification {
+#if DEBUG
+  // Snapshot mode draws the new screens with sample data and quits before
+  // anything signs in or saves state.
+  if ([PMSnapshots runIfRequested]) {
+    exit(0);
+  }
+#endif
   
   // Initialize modern audio system BEFORE anything else:
   [self initializeModernAudioSystem];
@@ -320,9 +331,13 @@ static void DummyPacketsProc(void *inClientData,
       selector: @selector(receiveSleepNote:)
       name: NSWorkspaceWillSleepNotification object: NULL];
 
+  // Unit tests run inside the app: never sign in there.
+  BOOL underTest = PMRunningUnitTests();
   NSString *savedUsername = [self getSavedUsername];
   NSString *savedPassword = [self getSavedPassword];
-  if (savedPassword == nil || [savedPassword isEqualToString:@""] ||
+  if (underTest) {
+    // Leave the window on its loading screen.
+  } else if (savedPassword == nil || [savedPassword isEqualToString:@""] ||
       savedUsername == nil || [savedUsername isEqualToString:@""]) {
     [auth show];
   } else {
@@ -349,12 +364,14 @@ static void DummyPacketsProc(void *inClientData,
     SORT_STATIONS:              @SORT_NAME_ASC,
     HIST_DRAWER_WIDTH:          @150,
     DRAWER_WIDTH:               @130,
-    GROWL_TYPE:                 @GROWL_TYPE_OSX
+    GROWL_TYPE:                 @GROWL_TYPE_OSX,
+    MENU_BAR_ICON:              @YES
   };
 
   NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
   [defaults registerDefaults:app_defaults];
   [self migrateDefaults:defaults];
+  [PMMenuBarController.shared setVisible:PREF_KEY_BOOL(MENU_BAR_ICON)];
   [playback prepareFirst];
 
   [self updateAlwaysOnTop:nil];
@@ -386,9 +403,9 @@ static void DummyPacketsProc(void *inClientData,
 }
 
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender {
-    // When the Dock icon is hidden, the status item is PandaM' only visible UI.
-    // Otherwise, closing the last window should quit as expected.
-    return !PREF_KEY_BOOL(STATUS_BAR_ICON);
+    // While the menu bar icon is showing, PandaM keeps playing with no window
+    // open; the icon brings a window back.
+    return !(PREF_KEY_BOOL(STATUS_BAR_ICON) || PREF_KEY_BOOL(MENU_BAR_ICON));
 }
 
 #pragma mark - NSWindow notification
@@ -424,10 +441,13 @@ static void DummyPacketsProc(void *inClientData,
 #pragma mark -
 
 - (NSString*) getSavedUsername {
+  // Unit tests run inside the app; they must never see the real sign-in.
+  if (PMRunningUnitTests()) return nil;
   return [[NSUserDefaults standardUserDefaults] stringForKey:USERNAME_KEY];
 }
 
 - (NSString*) getSavedPassword {
+  if (PMRunningUnitTests()) return nil;
   return KeychainGetPassword([self getSavedUsername]);
 }
 
@@ -684,18 +704,8 @@ static void DummyPacketsProc(void *inClientData,
     });
   }
 
-  statusItem = [[NSStatusBar systemStatusBar]
-                    statusItemWithLength:NSVariableStatusItemLength];
-  statusItem.menu = statusBarMenu;
-  [statusItem.button addConstraint:
-   [NSLayoutConstraint constraintWithItem:statusItem.button
-                                attribute:NSLayoutAttributeWidth
-                                relatedBy:NSLayoutRelationLessThanOrEqual
-                                   toItem:nil
-                                attribute:NSLayoutAttributeNotAnAttribute
-                               multiplier:0
-                                 constant:STATUS_BAR_MAX_WIDTH]];
-
+  // The menu bar icon itself is PMMenuBarController (always available, not
+  // only in menu-bar-only mode), so no second status item is made here.
   [self updateStatusItem:sender];
 }
 - (NSImage *) buildPlayPauseAlbumArtImage:(NSSize)size {
