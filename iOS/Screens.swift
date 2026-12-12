@@ -552,6 +552,8 @@ struct NowPlayingView: View {
                   }
                 }
               }
+              // Applies to whichever EQ is showing (Isaac).
+              Toggle("Granular EQ", isOn: $eqGranular)
             } label: {
               ArtworkView(image: model.artwork, corner: 14)
             }
