@@ -136,16 +136,24 @@ enum EQStyle: String, CaseIterable, Identifiable {
   }
 }
 
-/// Smooths the live bands so bars jump up on a beat and fall back gently.
+/// Shapes the live bands so bars punch up on a beat and drop quickly after.
+/// Each band keeps a slow running average; how far the band jumps above it
+/// (a kick, a snare) is exaggerated, and steady sound sits lower.
 final class SpectrumFollower {
   private(set) var levels: [Double] = []
+  private var average: [Double] = []
 
   func update(_ target: [Double]) -> [Double] {
     guard levels.count == target.count else {
       levels = target
+      average = target
       return levels
     }
-    levels = zip(levels, target).map { a, b in a + (b - a) * (b > a ? 0.55 : 0.18) }
+    average = zip(average, target).map { a, b in a + (b - a) * 0.06 }
+    let punched = zip(target, average).map { now, avg in
+      min(1, max(0, avg * 0.75 + (now - avg) * 2.4))
+    }
+    levels = zip(levels, punched).map { a, b in a + (b - a) * (b > a ? 0.85 : 0.3) }
     return levels
   }
 }
@@ -164,7 +172,7 @@ struct EqualizerBars: View {
   @State private var follower = SpectrumFollower()
 
   var body: some View {
-    TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !moving)) { context in
+    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !moving)) { context in
       let shown = levels(at: context.date.timeIntervalSinceReferenceDate)
       Canvas { canvas, size in
         switch style {

@@ -17,7 +17,7 @@
 #define SPECTRUM_LOW_HZ 40.0
 #define SPECTRUM_HIGH_HZ 16000.0
 /// How many decibels below the loudest recent band count as silence.
-#define SPECTRUM_RANGE_DB 48.0
+#define SPECTRUM_RANGE_DB 36.0  // narrower = more contrast between beats
 
 @implementation ASSpectrumTap {
   AudioQueueProcessingTapRef _tap;
