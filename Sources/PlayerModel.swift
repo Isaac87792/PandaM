@@ -423,6 +423,21 @@ final class PlayerModel: NSObject, ObservableObject {
     if let url = track.titleURL { Self.open(url) }
   }
 
+  /// Equalizer bands for what is playing: the music and an estimate of the
+  /// vocals, each 0 to 1. Nil when there is no live analysis (always on the
+  /// Mac, which never turns it on). Read every frame, so not published.
+  func spectrum(bands: Int) -> (music: [Double], vocals: [Double])? {
+    guard bands > 0, let station = playingStation else { return nil }
+    var music = [Float](repeating: 0, count: bands)
+    var vocals = [Float](repeating: 0, count: bands)
+    let ok = music.withUnsafeMutableBufferPointer { m in
+      vocals.withUnsafeMutableBufferPointer { v in
+        station.spectrumMusic(m.baseAddress!, vocals: v.baseAddress!, count: UInt(bands))
+      }
+    }
+    return ok ? (music.map(Double.init), vocals.map(Double.init)) : nil
+  }
+
   func setVolume(_ value: Int) {
     appDelegate?.playback?.setIntegerVolume(value)
     volume = value

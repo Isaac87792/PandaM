@@ -11,6 +11,7 @@
 #import <MediaPlayer/MediaPlayer.h>
 
 #import "PandaMAppDelegate.h"
+#import "AudioStreamer/AudioStreamer.h"
 #import "AuthController.h"
 #import "HistoryController.h"
 #import "Integration/Keychain.h"
@@ -44,6 +45,8 @@ PandaMAppDelegate *PMSharedAppDelegate(void) {
 - (instancetype)init {
   if ((self = [super init])) {
     gSharedDelegate = self;
+    // Live equalizer analysis (iOS only; see ASSpectrumTap).
+    [AudioStreamer setSpectrumEnabled:YES];
     _pandora = [[Pandora alloc] init];
     // The Mac app gets these from MainMenu.xib.
     _auth = [[AuthController alloc] init];

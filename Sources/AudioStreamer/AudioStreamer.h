@@ -283,6 +283,21 @@ extern NSString * const ASStreamErrorUnderlyingErrorKey;
 
 - (BOOL)progress:(double *)ret;
 
+/**
+ * Turns on the equalizer analysis for queues created from now on. Off by
+ * default; only the iOS app turns it on (the Mac app never listens).
+ */
++ (void)setSpectrumEnabled:(BOOL)enabled;
+
+/**
+ * The latest equalizer bands, each 0 to 1, low to high: the music and an
+ * estimate of the vocals (see ASSpectrumTap).
+ *
+ * @return NO when analysis is off, nothing is playing, or not enough audio
+ *         has played yet.
+ */
+- (BOOL)spectrumMusic:(float *)music vocals:(float *)vocals count:(NSUInteger)count;
+
 NS_ASSUME_NONNULL_END
 
 @end

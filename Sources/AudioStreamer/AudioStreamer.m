@@ -29,6 +29,11 @@
 #import "AudioStreamerMetadata.h"
 #import "URLConnection.h"
 #import "AudioStreamerStateController.h"
+#if TARGET_OS_IPHONE
+#import "ASSpectrumTap.h"
+#endif
+
+static BOOL gSpectrumEnabled = NO;
 #include <errno.h>
 
 #define BitRateEstimationMinPackets 50
@@ -68,6 +73,9 @@ NSString * const ASStreamErrorUnderlyingErrorKey = @"underlyingError";
 
 @interface AudioStreamer () <AudioBufferManagerDelegate>
 @property (nonatomic, strong) NSLock *stateLock;
+#if TARGET_OS_IPHONE
+@property (nonatomic, strong, nullable) ASSpectrumTap *spectrumTap;
+#endif
 @property (nonatomic, assign) BOOL isStateChanging;
 @property (nonatomic, assign) NSTimeInterval lastPlayCall;
 @property (nonatomic, assign) NSTimeInterval lastPauseCall;
@@ -482,6 +490,11 @@ static void MyAudioQueueIsRunningCallback(void *inUserData, AudioQueueRef inAQ,
   }
   if (audioQueue) {
     AudioQueueStop(audioQueue, true);
+#if TARGET_OS_IPHONE
+    // The tap must go before its queue.
+    [self.spectrumTap invalidate];
+    self.spectrumTap = nil;
+#endif
     err = AudioQueueDispose(audioQueue, true);
     assert(!err);
     audioQueue = nil;
@@ -650,6 +663,19 @@ static void MyAudioQueueIsRunningCallback(void *inUserData, AudioQueueRef inAQ,
   BOOL ret = [self openURLSession];
   seeking = NO;
   return ret;
+}
+
++ (void)setSpectrumEnabled:(BOOL)enabled {
+  gSpectrumEnabled = enabled;
+}
+
+- (BOOL)spectrumMusic:(float *)music vocals:(float *)vocals count:(NSUInteger)count {
+#if TARGET_OS_IPHONE
+  if (state_ != AS_PLAYING || self.spectrumTap == nil) return NO;
+  return [self.spectrumTap music:music vocals:vocals count:count];
+#else
+  return NO;
+#endif
 }
 
 - (BOOL) progress:(double*)ret {
@@ -1195,6 +1221,13 @@ didCompleteWithError:(NSError *)error {
     // Set volume
     Float32 volume = 1.0;
     AudioQueueSetParameter(audioQueue, kAudioQueueParam_Volume, volume);
+
+#if TARGET_OS_IPHONE
+    // Equalizer analysis (iOS app only). A refusal just means no live EQ.
+    if (gSpectrumEnabled) {
+      self.spectrumTap = [[ASSpectrumTap alloc] initWithQueue:audioQueue];
+    }
+#endif
     
     // Add property listener
     err = AudioQueueAddPropertyListener(audioQueue, kAudioQueueProperty_IsRunning,

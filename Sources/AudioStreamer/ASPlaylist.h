@@ -81,6 +81,8 @@ extern NSString * const ASBitrateReadyNotification;
 - (void) setVolume:(double)volume;
 - (BOOL) duration:(double *)ret;
 - (BOOL) progress:(double *)ret;
+/** Equalizer bands for what is playing (see -[AudioStreamer spectrumMusic:vocals:count:]). */
+- (BOOL) spectrumMusic:(float *)music vocals:(float *)vocals count:(NSUInteger)count;
 
 /** @name Miscellaneous */
 
