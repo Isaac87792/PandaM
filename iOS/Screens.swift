@@ -80,7 +80,7 @@ struct SignInView: View {
           .foregroundStyle(PM.accent)
           .padding(.top, 60)
         Text("Sign in to Pandora").font(.title2.bold())
-        Text("PandaM is an unofficial client. Use your Pandora account.")
+        Text("PandaM is an unofficial client.\nUse your Pandora account.")
           .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
 
         if let message, !message.isEmpty {
