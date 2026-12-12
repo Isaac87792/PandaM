@@ -124,13 +124,12 @@ let eqInsteadOfArtworkKey = "pandam.eqInsteadOfArtwork"
 let eqStyleKey = "pandam.eqStyle"
 
 enum EQStyle: String, CaseIterable, Identifiable {
-  case bars, mirrored, radial, wave
+  case bars, mirrored, wave  // Radial dropped (Isaac)
   var id: String { rawValue }
   var label: String {
     switch self {
     case .bars: return "Bars"
     case .mirrored: return "Mirrored"
-    case .radial: return "Radial"
     case .wave: return "Wave"
     }
   }
@@ -178,7 +177,6 @@ struct EqualizerBars: View {
         switch style {
         case .bars: drawBars(canvas, size, shown, mirrored: false)
         case .mirrored: drawBars(canvas, size, shown, mirrored: true)
-        case .radial: drawRadial(canvas, size, shown)
         case .wave: drawWave(canvas, size, shown)
         }
       }
@@ -220,29 +218,6 @@ struct EqualizerBars: View {
                   with: .linearGradient(gradient,
                                         startPoint: CGPoint(x: 0, y: rect.minY),
                                         endPoint: CGPoint(x: 0, y: rect.maxY)))
-    }
-  }
-
-  /// Bars pointing out from a circle, the two halves mirrored.
-  private func drawRadial(_ canvas: GraphicsContext, _ size: CGSize, _ levels: [Double]) {
-    let centre = CGPoint(x: size.width / 2, y: size.height / 2)
-    let radius = min(size.width, size.height) * 0.26
-    let room = min(size.width, size.height) / 2 - radius
-    let count = levels.count * 2
-    let width = max(3, 2 * .pi * radius / CGFloat(count) * 0.55)
-    canvas.stroke(Path(ellipseIn: CGRect(x: centre.x - radius + 4, y: centre.y - radius + 4,
-                                         width: (radius - 4) * 2, height: (radius - 4) * 2)),
-                  with: .color(PM.accent.opacity(0.35)), lineWidth: 1.5)
-    for k in 0..<count {
-      let i = k < levels.count ? k : count - 1 - k
-      let angle = Double(k) / Double(count) * 2 * .pi - .pi / 2
-      let dx = cos(angle), dy = sin(angle)
-      var line = Path()
-      line.move(to: CGPoint(x: centre.x + dx * radius, y: centre.y + dy * radius))
-      let length = radius + max(4, room * levels[i])
-      line.addLine(to: CGPoint(x: centre.x + dx * length, y: centre.y + dy * length))
-      canvas.stroke(line, with: .color(PM.accent.opacity(0.5 + 0.5 * levels[i])),
-                    style: StrokeStyle(lineWidth: width, lineCap: .round))
     }
   }
 
@@ -506,33 +481,21 @@ struct NowPlayingView: View {
   @AppStorage(eqInsteadOfArtworkKey) private var eqInsteadOfArtwork = false
   @AppStorage(eqStyleKey) private var eqStyle: EQStyle = .bars
 
-  /// Small button in the EQ card's corner: change the EQ style here, or go
-  /// back to the artwork, without a trip to Settings (Isaac).
-  private var eqOptionsButton: some View {
-    Menu {
-      Picker("EQ style", selection: $eqStyle) {
-        ForEach(EQStyle.allCases) { style in
-          Text(style.label).tag(style)
-        }
+  /// What a tap on the large equalizer offers: its styles, or the artwork
+  /// back (Isaac: tap the EQ itself, no corner button).
+  @ViewBuilder private var eqMenuItems: some View {
+    Picker("EQ style", selection: $eqStyle) {
+      ForEach(EQStyle.allCases) { style in
+        Text(style.label).tag(style)
       }
-      .pickerStyle(.inline)
-      Divider()
-      Button {
-        eqInsteadOfArtwork = false
-      } label: {
-        Label("Show artwork", systemImage: "photo")
-      }
-    } label: {
-      Image(systemName: "slider.horizontal.3")
-        .font(.system(size: 14, weight: .semibold))
-        .foregroundStyle(.white.opacity(0.8))
-        .frame(width: 30, height: 30)
-        .background(.white.opacity(0.1), in: Circle())
-        .frame(width: 44, height: 44)  // easy to hit
-        .contentShape(Rectangle())
     }
-    .padding(6)
-    .accessibilityLabel("EQ options")
+    .pickerStyle(.inline)
+    Divider()
+    Button {
+      eqInsteadOfArtwork = false
+    } label: {
+      Label("Show artwork", systemImage: "photo")
+    }
   }
 
   var body: some View {
@@ -541,16 +504,24 @@ struct NowPlayingView: View {
     VStack(spacing: 18) {
         Group {
           if eqInsteadOfArtwork {
-            // A large equalizer on a card the size of the artwork.
-            RoundedRectangle(cornerRadius: 14)
-              .fill(PM.card)
-              .overlay {
-                EqualizerBars(moving: model.isPlaying, bars: 16, spacing: 6,
-                              style: eqStyle, spectrum: model.spectrum(bands:))
-                  .padding(22)
-              }
-              .overlay(alignment: .topTrailing) { eqOptionsButton }
-              .aspectRatio(1, contentMode: .fit)
+            // A large equalizer on a card the size of the artwork; tap it
+            // for its options.
+            Menu {
+              eqMenuItems
+            } label: {
+              RoundedRectangle(cornerRadius: 14)
+                .fill(PM.card)
+                .overlay {
+                  EqualizerBars(moving: model.isPlaying, bars: 16, spacing: 6,
+                                style: eqStyle, spectrum: model.spectrum(bands:))
+                    .padding(22)
+                }
+                .aspectRatio(1, contentMode: .fit)
+                .contentShape(RoundedRectangle(cornerRadius: 14))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Equalizer")
+            .accessibilityHint("Shows equalizer options")
           } else {
             // Tap the artwork to switch to an equalizer animation (Isaac).
             Menu {
