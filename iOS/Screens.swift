@@ -183,7 +183,7 @@ struct StationsView: View {
           } label: {
             HStack(spacing: 12) {
               Image(systemName: station.isShuffle ? "shuffle" : "radio")
-                .foregroundStyle(station.id == model.currentStationID ? PM.accent : .secondary)
+                .foregroundStyle(station.id == model.currentStationID ? PM.accent : .white)
                 .frame(width: 24)
               Text(station.name)
                 .foregroundStyle(station.id == model.currentStationID ? PM.accent : .white)
