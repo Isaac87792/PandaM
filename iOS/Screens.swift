@@ -78,6 +78,45 @@ struct StatusBanner: View {
   }
 }
 
+/// Settings > Subtle animations (on unless turned off).
+let subtleAnimationsKey = "pandam.subtleAnimations"
+
+/// A soft wave of the accent color rolling along the bottom of the playing
+/// station's row. It moves only while music plays.
+struct PlayingWave: View {
+  var moving: Bool
+
+  var body: some View {
+    TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !moving)) { context in
+      let t = context.date.timeIntervalSinceReferenceDate
+      Canvas { canvas, size in
+        // Two layers drifting at different speeds read as one gentle swell.
+        let layers: [(amplitude: Double, cycles: Double, speed: Double, alpha: Double, phase: Double)] = [
+          (5, 1.1, 0.18, 0.22, 0),
+          (3.5, 1.7, -0.27, 0.14, 1.9),
+        ]
+        for layer in layers {
+          var path = Path()
+          let base = size.height * 0.55
+          path.move(to: CGPoint(x: 0, y: size.height))
+          for x in stride(from: 0.0, through: Double(size.width), by: 2) {
+            let angle = x / Double(size.width) * 2 * .pi * layer.cycles
+              + t * 2 * .pi * layer.speed + layer.phase
+            path.addLine(to: CGPoint(x: x, y: base + sin(angle) * layer.amplitude))
+          }
+          path.addLine(to: CGPoint(x: size.width, y: size.height))
+          path.closeSubpath()
+          canvas.fill(path, with: .linearGradient(
+            Gradient(colors: [PM.accent.opacity(layer.alpha), PM.accent.opacity(layer.alpha * 0.3)]),
+            startPoint: CGPoint(x: 0, y: base - layer.amplitude),
+            endPoint: CGPoint(x: 0, y: size.height)))
+        }
+      }
+    }
+    .allowsHitTesting(false)
+  }
+}
+
 // MARK: - Sign in
 
 struct SignInView: View {
@@ -162,6 +201,7 @@ struct SignInView: View {
 
 struct StationsView: View {
   @EnvironmentObject private var model: PlayerModel
+  @AppStorage(subtleAnimationsKey) private var subtleAnimations = true
   /// Owned by RootView so the Stations tab button can return to the list.
   @Binding var path: [StationsPage]
   @State private var renaming: PlayerModel.StationInfo?
@@ -197,6 +237,13 @@ struct StationsView: View {
               }
             }
           }
+          .listRowBackground(
+            ZStack {
+              Color(.secondarySystemGroupedBackground)
+              if subtleAnimations && station.id == model.currentStationID {
+                PlayingWave(moving: model.isPlaying)
+              }
+            })
           .swipeActions {
             Button(role: .destructive) { deleting = station } label: {
               Label("Delete", systemImage: "trash")
@@ -432,6 +479,7 @@ struct HistoryView: View {
 
 struct SettingsView: View {
   @EnvironmentObject private var model: PlayerModel
+  @AppStorage(subtleAnimationsKey) private var subtleAnimations = true
   @AppStorage("audioQuality") private var quality = 1
   @State private var confirmSignOut = false
 
@@ -451,6 +499,11 @@ struct SettingsView: View {
           }
         } footer: {
           Text("Applies from the next song.")
+        }
+        Section {
+          Toggle("Subtle animations", isOn: $subtleAnimations)
+        } footer: {
+          Text("A gentle wave behind the playing station.")
         }
         Section("Stations") {
           Picker("Sort", selection: Binding(
