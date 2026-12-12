@@ -302,12 +302,17 @@ didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
             if (![self validProxyHost:&host port:port]) {
                 return NO;
             }
+#if TARGET_OS_IPHONE
+            // iOS has no SOCKS keys for URL sessions.
+            return NO;
+#else
             config.connectionProxyDictionary = @{
                 (NSString *)kCFNetworkProxiesSOCKSEnable: @YES,
                 (NSString *)kCFNetworkProxiesSOCKSProxy: host,
                 (NSString *)kCFNetworkProxiesSOCKSPort: @(port)
             };
             return YES;
+#endif
         }
         case PROXY_SYSTEM:
             [self setSystemProxy:config];
@@ -410,6 +415,10 @@ didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
           space.authenticationMethod ?: @"unknown",
           (long)challenge.previousFailureCount);
 
+#if TARGET_OS_IPHONE
+    // No proxy login prompt on iOS yet.
+    completionHandler(NSURLSessionAuthChallengeCancelAuthenticationChallenge, nil);
+#else
     dispatch_async(dispatch_get_main_queue(), ^{
         NSAlert *alert = [[NSAlert alloc] init];
         alert.messageText = challenge.previousFailureCount == 0
@@ -449,6 +458,7 @@ didReceiveChallenge:(NSURLAuthenticationChallenge *)challenge
                                                                persistence:persistence];
         completionHandler(NSURLSessionAuthChallengeUseCredential, credential);
     });
+#endif
 }
 
 + (void)resetCachedProxySessions {

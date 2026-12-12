@@ -10,7 +10,13 @@
 //  yet; in Debug builds a "Debug > Player Model State" menu item shows it.
 //
 
+#if os(macOS)
 import AppKit
+typealias PlatformImage = NSImage
+#else
+import UIKit
+typealias PlatformImage = UIImage
+#endif
 import Combine
 
 @objc(PMPlayerModel)
@@ -80,7 +86,7 @@ final class PlayerModel: NSObject, ObservableObject {
   // MARK: Published state
 
   @Published private(set) var track: Track?
-  @Published private(set) var artwork: NSImage?
+  @Published private(set) var artwork: PlatformImage?
   @Published private(set) var isPlaying = false
   @Published private(set) var elapsed: Double = 0
   @Published private(set) var duration: Double = 0
@@ -145,7 +151,7 @@ final class PlayerModel: NSObject, ObservableObject {
       userInfo: nil, repeats: true)
 
     refreshAll()
-#if DEBUG
+#if DEBUG && os(macOS)
     installDebugMenu()
 #endif
   }
@@ -200,7 +206,11 @@ final class PlayerModel: NSObject, ObservableObject {
   // MARK: Reading the core
 
   private var appDelegate: PandaMAppDelegate? {
+#if os(macOS)
     NSApp.delegate as? PandaMAppDelegate
+#else
+    PandaMAppDelegate.shared
+#endif
   }
 
   private var playingStation: Station? {
@@ -279,13 +289,25 @@ final class PlayerModel: NSObject, ObservableObject {
   }
 
   func openSongInPandora() {
-    if let url = track?.titleURL { NSWorkspace.shared.open(url) }
+    if let url = track?.titleURL { Self.open(url) }
   }
 
   func copySongName() {
     guard let t = track else { return }
+#if os(macOS)
     NSPasteboard.general.clearContents()
     NSPasteboard.general.setString("\(t.title) — \(t.artist)", forType: .string)
+#else
+    UIPasteboard.general.string = "\(t.title) — \(t.artist)"
+#endif
+  }
+
+  private static func open(_ url: URL) {
+#if os(macOS)
+    NSWorkspace.shared.open(url)
+#else
+    UIApplication.shared.open(url)
+#endif
   }
 
   // MARK: Stations
@@ -323,9 +345,11 @@ final class PlayerModel: NSObject, ObservableObject {
 
   /// The station's seeds, likes and dislikes (the Edit Station window).
   func edit(stationID: String) {
+#if os(macOS)
     guard let station = station(stationID) else { return }
     NSApp.activate(ignoringOtherApps: true)
     appDelegate?.station?.edit(station)
+#endif
   }
 
   func delete(stationID: String) {
@@ -396,7 +420,7 @@ final class PlayerModel: NSObject, ObservableObject {
   }
 
   func openInPandora(_ track: Track) {
-    if let url = track.titleURL { NSWorkspace.shared.open(url) }
+    if let url = track.titleURL { Self.open(url) }
   }
 
   func setVolume(_ value: Int) {
@@ -412,7 +436,7 @@ final class PlayerModel: NSObject, ObservableObject {
 
   // MARK: Debug
 
-#if DEBUG
+#if DEBUG && os(macOS)
   /// Fills the model with made-up data so the screens can be drawn without
   /// signing in (snapshot mode, see Snapshots.swift).
   func loadSampleData() {

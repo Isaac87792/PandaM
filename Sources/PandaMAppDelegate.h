@@ -1,4 +1,9 @@
 // PandaM app delegate
+#import <TargetConditionals.h>
+#if TARGET_OS_IPHONE
+// The iOS app has its own delegate with the same calls (iOS/).
+#import "PandaMAppDelegate_iOS.h"
+#else
 #import "Pandora.h"
 // add cocoa
 #import <Cocoa/Cocoa.h>
@@ -56,3 +61,5 @@
 - (void)logMessage:(NSString *)message;
 
 @end
+
+#endif // TARGET_OS_IPHONE

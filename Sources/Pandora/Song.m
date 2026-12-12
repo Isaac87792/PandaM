@@ -90,6 +90,7 @@ static NSString *HMSSecureDecodeSongString(NSCoder *coder, NSString *key) {
 
 #pragma mark - Object Specifier
 
+#if !TARGET_OS_IPHONE  // AppleScript support is Mac-only
 - (NSScriptObjectSpecifier *) objectSpecifier {
   NSScriptClassDescription *appDesc =
   [NSScriptClassDescription classDescriptionForClass:[NSApp class]];
@@ -99,6 +100,7 @@ static NSString *HMSSecureDecodeSongString(NSCoder *coder, NSString *key) {
   return [[NSPropertySpecifier alloc]
           initWithContainerClassDescription:appDesc containerSpecifier:nil key:@"currentSong"];
 }
+#endif
 
 #pragma mark - Reference to station
 

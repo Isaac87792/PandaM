@@ -272,6 +272,7 @@ static NSString *HMSStationDecodeString(NSCoder *decoder, NSString *key) {
   return [AudioStreamer stringForErrorCode:[stream errorCode]];
 }
 
+#if !TARGET_OS_IPHONE  // AppleScript support is Mac-only
 - (NSScriptObjectSpecifier *) objectSpecifier {
   PandaMAppDelegate *delegate = HMSAppDelegate;
   StationsController *stationsc = [delegate stations];
@@ -284,6 +285,7 @@ static NSString *HMSStationDecodeString(NSCoder *decoder, NSString *key) {
            initWithContainerClassDescription:containerClassDesc
            containerSpecifier:nil key:@"stations" index:index];
 }
+#endif
 
 - (void) clearSongList {
   [songs removeAllObjects];

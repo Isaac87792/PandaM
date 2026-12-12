@@ -275,7 +275,11 @@ BOOL playOnStart = YES;
   self->_artImage = artImage;
   self->_artImageSong = song;
   if (artImage != nil) {
+#if TARGET_OS_IPHONE
+    artImage.accessibilityLabel = [[playing playingSong] title];
+#else
     artImage.accessibilityDescription = [[playing playingSong] title];
+#endif
   }
 
   NSMutableDictionary *userInfo = [NSMutableDictionary dictionaryWithObject:artImage ?: [NSNull null]
@@ -480,9 +484,14 @@ BOOL playOnStart = YES;
 }
 
 - (IBAction)selectStationMode:(id)sender {
+#if TARGET_OS_IPHONE
+  // iOS passes the mode identifier itself.
+  NSString *modeIdentifier = [sender isKindOfClass:[NSString class]] ? sender : nil;
+#else
   NSString *modeIdentifier = [sender isKindOfClass:[NSMenuItem class]]
                                ? [(NSMenuItem *)sender representedObject]
                                : nil;
+#endif
   Station *station = playing;
   id<PlaybackStationModeService> service = [self stationModeService];
   if (![modeIdentifier isKindOfClass:[NSString class]] ||
@@ -568,6 +577,7 @@ BOOL playOnStart = YES;
   [self setIntegerVolume:[self integerVolume] - 5];
 }
 
+#if !TARGET_OS_IPHONE  // menu items are Mac-only
 - (BOOL)validateUserInterfaceItem:(id<NSValidatedUserInterfaceItem>)item {
   if (![[self stationModeService] isAuthenticated]) {
     return NO;
@@ -625,5 +635,6 @@ BOOL playOnStart = YES;
 
   return YES;
 }
+#endif
 
 @end
