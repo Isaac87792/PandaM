@@ -582,7 +582,11 @@ struct NowPlayingView: View {
         .fixedSize(horizontal: false, vertical: true)
 
         if subtleAnimations && !eqInsteadOfArtwork && model.track != nil {
-          EqualizerBars(moving: model.isPlaying, spectrum: model.spectrum(bands:))
+          EqualizerBars(moving: model.isPlaying,
+                        bars: eqGranular ? 48 : 28,
+                        spacing: eqGranular ? 1.5 : 3,
+                        granular: eqGranular,
+                        spectrum: model.spectrum(bands:))
             .frame(height: 32)
         }
 
