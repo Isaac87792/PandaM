@@ -29,9 +29,7 @@
 #import "AudioStreamerMetadata.h"
 #import "URLConnection.h"
 #import "AudioStreamerStateController.h"
-#if TARGET_OS_IPHONE
-#import "ASSpectrumTap.h"
-#endif
+#import "ASAudioTap.h"
 
 static BOOL gSpectrumEnabled = NO;
 #include <errno.h>
@@ -73,9 +71,8 @@ NSString * const ASStreamErrorUnderlyingErrorKey = @"underlyingError";
 
 @interface AudioStreamer () <AudioBufferManagerDelegate>
 @property (nonatomic, strong) NSLock *stateLock;
-#if TARGET_OS_IPHONE
-@property (nonatomic, strong, nullable) ASSpectrumTap *spectrumTap;
-#endif
+/// Sound style and equalizer analysis (see ASAudioTap).
+@property (nonatomic, strong, nullable) ASAudioTap *audioTap;
 @property (nonatomic, assign) BOOL isStateChanging;
 @property (nonatomic, assign) NSTimeInterval lastPlayCall;
 @property (nonatomic, assign) NSTimeInterval lastPauseCall;
@@ -490,11 +487,9 @@ static void MyAudioQueueIsRunningCallback(void *inUserData, AudioQueueRef inAQ,
   }
   if (audioQueue) {
     AudioQueueStop(audioQueue, true);
-#if TARGET_OS_IPHONE
     // The tap must go before its queue.
-    [self.spectrumTap invalidate];
-    self.spectrumTap = nil;
-#endif
+    [self.audioTap invalidate];
+    self.audioTap = nil;
     err = AudioQueueDispose(audioQueue, true);
     assert(!err);
     audioQueue = nil;
@@ -670,12 +665,8 @@ static void MyAudioQueueIsRunningCallback(void *inUserData, AudioQueueRef inAQ,
 }
 
 - (BOOL)spectrumBands:(float *)bands count:(NSUInteger)count {
-#if TARGET_OS_IPHONE
-  if (state_ != AS_PLAYING || self.spectrumTap == nil) return NO;
-  return [self.spectrumTap bands:bands count:count];
-#else
-  return NO;
-#endif
+  if (state_ != AS_PLAYING || self.audioTap == nil) return NO;
+  return [self.audioTap bands:bands count:count];
 }
 
 - (BOOL) progress:(double*)ret {
@@ -1222,12 +1213,10 @@ didCompleteWithError:(NSError *)error {
     Float32 volume = 1.0;
     AudioQueueSetParameter(audioQueue, kAudioQueueParam_Volume, volume);
 
-#if TARGET_OS_IPHONE
-    // Equalizer analysis (iOS app only). A refusal just means no live EQ.
-    if (gSpectrumEnabled) {
-      self.spectrumTap = [[ASSpectrumTap alloc] initWithQueue:audioQueue];
-    }
-#endif
+    // Sound style on every queue; analysis only where it was turned on (the
+    // iOS app). A refusal just means plain audio and no live EQ.
+    self.audioTap = [[ASAudioTap alloc] initWithQueue:audioQueue
+                                              analyze:gSpectrumEnabled];
     
     // Add property listener
     err = AudioQueueAddPropertyListener(audioQueue, kAudioQueueProperty_IsRunning,

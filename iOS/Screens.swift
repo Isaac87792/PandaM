@@ -497,8 +497,11 @@ struct NowPlayingView: View {
 
   /// What a tap on the large equalizer offers: its styles, or the artwork
   /// back (Isaac: tap the EQ itself, no corner button).
+  /// One menu for both taps (Isaac): the style and Granular EQ apply to
+  /// whichever equalizer is showing, small or large; the last item swaps
+  /// between the artwork and the large equalizer.
   @ViewBuilder private var eqMenuItems: some View {
-    Picker("EQ style", selection: $eqStyle) {
+    Picker("Equalizer animations", selection: $eqStyle) {
       ForEach(EQStyle.allCases) { style in
         Text(style.label).tag(style)
       }
@@ -507,10 +510,18 @@ struct NowPlayingView: View {
     Divider()
     Toggle("Granular EQ", isOn: $eqGranular)
     Divider()
-    Button {
-      eqInsteadOfArtwork = false
-    } label: {
-      Label("Show artwork", systemImage: "photo")
+    if eqInsteadOfArtwork {
+      Button {
+        eqInsteadOfArtwork = false
+      } label: {
+        Label("Show artwork", systemImage: "photo")
+      }
+    } else {
+      Button {
+        eqInsteadOfArtwork = true
+      } label: {
+        Label("Show equalizer", systemImage: "chart.bar.fill")
+      }
     }
   }
 
@@ -542,18 +553,9 @@ struct NowPlayingView: View {
             .accessibilityLabel("Equalizer")
             .accessibilityHint("Shows equalizer options")
           } else {
-            // Tap the artwork to switch to an equalizer animation (Isaac).
+            // Tap the artwork for the equalizer menu (Isaac).
             Menu {
-              Section("Equalizer animations") {
-                ForEach(EQStyle.allCases) { style in
-                  Button(style.label) {
-                    eqStyle = style
-                    eqInsteadOfArtwork = true
-                  }
-                }
-              }
-              // Applies to whichever EQ is showing (Isaac).
-              Toggle("Granular EQ", isOn: $eqGranular)
+              eqMenuItems
             } label: {
               ArtworkView(image: model.artwork, corner: 14)
             }
@@ -587,7 +589,7 @@ struct NowPlayingView: View {
           EqualizerBars(moving: model.isPlaying,
                         bars: eqGranular ? 48 : 28,
                         spacing: eqGranular ? 1.5 : 3,
-                        granular: eqGranular,
+                        style: eqStyle, granular: eqGranular,
                         spectrum: model.spectrum(bands:))
             .frame(height: 32)
         }
@@ -701,6 +703,7 @@ struct SettingsView: View {
   @EnvironmentObject private var model: PlayerModel
   @AppStorage(subtleAnimationsKey) private var subtleAnimations = true
   @AppStorage("audioQuality") private var quality = 1
+  @AppStorage(SoundStyle.key) private var soundStyle: SoundStyle = .standard
   @State private var confirmSignOut = false
 
   var body: some View {
@@ -717,8 +720,12 @@ struct SettingsView: View {
             Text("Medium").tag(1)
             Text("Low").tag(2)
           }
+          Picker("Sound style", selection: $soundStyle) {
+            ForEach(SoundStyle.allCases) { Text($0.label).tag($0) }
+          }
+          .onChange(of: soundStyle) { _, style in style.apply() }
         } footer: {
-          Text("Applies from the next song.")
+          Text("Audio quality applies from the next song. Sound style changes what you hear right away.")
         }
         Section {
           Toggle("Subtle animations", isOn: $subtleAnimations)

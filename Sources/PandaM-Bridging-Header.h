@@ -14,6 +14,7 @@
 #import "Pandora/Station.h"
 #import "AudioStreamer/ASPlaylist.h"
 #import "AudioStreamer/AudioStreamer.h"
+#import "AudioStreamer/ASAudioTap.h"
 #import "Controllers/PlaybackController.h"
 #import "Controllers/HistoryController.h"
 #import "Controllers/StationsController.h"

@@ -122,6 +122,7 @@ final class PlayerModel: NSObject, ObservableObject {
   @objc func start() {
     guard !started else { return }
     started = true
+    SoundStyle.current.apply()
 
     let names: [NSNotification.Name] = [
       .StationDidPlaySong,
@@ -522,4 +523,66 @@ final class PlayerModel: NSObject, ObservableObject {
     return lines.joined(separator: "\n")
   }
 #endif
+}
+
+// MARK: - Sound style
+
+/// Presets for the 10-band equalizer in the audio path (see ASAudioTap):
+/// they change what you hear, on the Mac and iPhone alike. Gains are in dB
+/// for 32, 64, 125, 250, 500 Hz and 1, 2, 4, 8, 16 kHz.
+enum SoundStyle: String, CaseIterable, Identifiable {
+  /// Default plays the music as it was mixed (Isaac: "Default", not "Off").
+  case standard = "default"
+  case vocals, rock, pop, jazz, classical, bassBoost, trebleBoost, lateNight
+
+  /// UserDefaults key, shared by both apps.
+  static let key = "soundStyle"
+
+  static var current: SoundStyle {
+    UserDefaults.standard.string(forKey: key).flatMap(SoundStyle.init(rawValue:)) ?? .standard
+  }
+
+  var id: String { rawValue }
+
+  var label: String {
+    switch self {
+    case .standard: return "Default"
+    case .vocals: return "Vocals"
+    case .rock: return "Rock"
+    case .pop: return "Pop"
+    case .jazz: return "Jazz"
+    case .classical: return "Classical"
+    case .bassBoost: return "Bass Boost"
+    case .trebleBoost: return "Treble Boost"
+    case .lateNight: return "Late Night"
+    }
+  }
+
+  var gains: [Float] {
+    switch self {
+    case .standard: return [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    case .vocals: return [-3, -3, -2, -1, 1, 3, 4, 3, 1, 0]
+    case .rock: return [5, 4, 3, 1, -1, -1, 1, 3, 4, 5]
+    case .pop: return [-1, 1, 3, 4, 3, 0, -1, -1, 1, 2]
+    case .jazz: return [3, 2, 1, 2, -1, -1, 0, 1, 2, 3]
+    case .classical: return [3, 3, 2, 1, -1, -1, 0, 2, 3, 3]
+    case .bassBoost: return [6, 5, 4, 2, 1, 0, 0, 0, 0, 0]
+    case .trebleBoost: return [0, 0, 0, 0, 0, 1, 2, 4, 5, 6]
+    case .lateNight: return [-2, -1, 0, 0, 0, 0, 0, 0, 0, 0]
+    }
+  }
+
+  /// Sends this style to the audio path; it takes effect mid-song.
+  func apply() {
+    var levels = gains
+    levels.withUnsafeMutableBufferPointer {
+      ASAudioTap.setStyleGains($0.baseAddress, lateNight: self == .lateNight)
+    }
+  }
+
+  /// Saves and applies a style.
+  static func choose(_ style: SoundStyle) {
+    UserDefaults.standard.set(style.rawValue, forKey: key)
+    style.apply()
+  }
 }

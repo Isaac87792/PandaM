@@ -285,7 +285,8 @@ extern NSString * const ASStreamErrorUnderlyingErrorKey;
 
 /**
  * Turns on the equalizer analysis for queues created from now on. Off by
- * default; only the iOS app turns it on (the Mac app never listens).
+ * default; only the iOS app turns it on. The sound style (see ASAudioTap)
+ * applies on both platforms either way.
  */
 + (void)setSpectrumEnabled:(BOOL)enabled;
 

@@ -154,6 +154,7 @@ private struct GeneralSettings: View {
 private struct AccountSettings: View {
   @ObservedObject var model: PlayerModel
   @AppStorage("audioQuality") private var quality = 1
+  @AppStorage(SoundStyle.key) private var soundStyle: SoundStyle = .standard
   @State private var confirmSignOut = false
 
   var body: some View {
@@ -181,6 +182,13 @@ private struct AccountSettings: View {
           Text("Audio quality")
           Text("Higher uses more data. Applies from the next song.")
         }
+        Picker(selection: $soundStyle) {
+          ForEach(SoundStyle.allCases) { Text($0.label).tag($0) }
+        } label: {
+          Text("Sound style")
+          Text("Shapes what you hear, like a hi-fi equalizer. Changes right away.")
+        }
+        .onChange(of: soundStyle) { style in style.apply() }  // macOS 13 form
         Picker("Stations sort order", selection: Binding(
           get: { model.sortOrder }, set: { model.sort(by: $0) })) {
           ForEach(PlayerModel.SortOrder.allCases, id: \.self) { Text($0.label).tag($0) }
