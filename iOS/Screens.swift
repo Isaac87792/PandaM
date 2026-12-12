@@ -186,7 +186,7 @@ struct StationsView: View {
                 .foregroundStyle(station.id == model.currentStationID ? PM.accent : .secondary)
                 .frame(width: 24)
               Text(station.name)
-                .foregroundStyle(.primary)
+                .foregroundStyle(station.id == model.currentStationID ? PM.accent : .white)
                 .lineLimit(2)
               Spacer(minLength: 8)
               if station.id == model.currentStationID {
