@@ -290,13 +290,12 @@ extern NSString * const ASStreamErrorUnderlyingErrorKey;
 + (void)setSpectrumEnabled:(BOOL)enabled;
 
 /**
- * The latest equalizer bands, each 0 to 1, low to high: the music and an
- * estimate of the vocals (see ASSpectrumTap).
+ * The latest equalizer bands, each 0 to 1, low to high (see ASSpectrumTap).
  *
  * @return NO when analysis is off, nothing is playing, or not enough audio
  *         has played yet.
  */
-- (BOOL)spectrumMusic:(float *)music vocals:(float *)vocals count:(NSUInteger)count;
+- (BOOL)spectrumBands:(float *)bands count:(NSUInteger)count;
 
 NS_ASSUME_NONNULL_END
 

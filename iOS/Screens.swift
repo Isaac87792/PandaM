@@ -136,49 +136,42 @@ enum EQStyle: String, CaseIterable, Identifiable {
   }
 }
 
-/// Live bands for the equalizer: music and estimated vocals, each 0 to 1.
-typealias Spectrum = (music: [Double], vocals: [Double])
-
-/// Smooths the bands so bars jump up on a beat and fall back gently.
+/// Smooths the live bands so bars jump up on a beat and fall back gently.
 final class SpectrumFollower {
-  private(set) var music: [Double] = []
-  private(set) var vocals: [Double] = []
+  private(set) var levels: [Double] = []
 
-  func update(_ target: Spectrum) -> Spectrum {
-    music = follow(music, target.music)
-    vocals = follow(vocals, target.vocals)
-    return (music, vocals)
-  }
-
-  private func follow(_ now: [Double], _ target: [Double]) -> [Double] {
-    guard now.count == target.count else { return target }
-    return zip(now, target).map { a, b in a + (b - a) * (b > a ? 0.55 : 0.18) }
+  func update(_ target: [Double]) -> [Double] {
+    guard levels.count == target.count else {
+      levels = target
+      return levels
+    }
+    levels = zip(levels, target).map { a, b in a + (b - a) * (b > a ? 0.55 : 0.18) }
+    return levels
   }
 }
 
 /// Equalizer for the player page. While music plays it shows the real
-/// frequencies (lows on the left) and, in white, an estimate of the vocals
-/// (see ASSpectrumTap). If no live analysis is available it falls back to a
-/// gentle decorative bounce. Paused: everything settles low.
+/// frequencies, lows on the left (see ASSpectrumTap). If no live analysis is
+/// available it falls back to a gentle decorative bounce. Paused: everything
+/// settles low.
 struct EqualizerBars: View {
   var moving: Bool
   var bars = 28
   var spacing: CGFloat = 3
   var style: EQStyle = .bars
   /// Live bands for a number of bars; nil when there are none.
-  var spectrum: ((Int) -> Spectrum?)? = nil
+  var spectrum: ((Int) -> [Double]?)? = nil
   @State private var follower = SpectrumFollower()
 
   var body: some View {
     TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !moving)) { context in
-      let t = context.date.timeIntervalSinceReferenceDate
-      let shown = levels(at: t)
+      let shown = levels(at: context.date.timeIntervalSinceReferenceDate)
       Canvas { canvas, size in
         switch style {
-        case .bars: drawBars(canvas, size, shown.music, shown.vocals)
-        case .mirrored: drawMirrored(canvas, size, shown.music, shown.vocals)
-        case .radial: drawRadial(canvas, size, shown.music, shown.vocals)
-        case .wave: drawWave(canvas, size, shown.music, shown.vocals)
+        case .bars: drawBars(canvas, size, shown, mirrored: false)
+        case .mirrored: drawBars(canvas, size, shown, mirrored: true)
+        case .radial: drawRadial(canvas, size, shown)
+        case .wave: drawWave(canvas, size, shown)
         }
       }
     }
@@ -186,17 +179,14 @@ struct EqualizerBars: View {
     .accessibilityHidden(true)
   }
 
-  private func levels(at t: Double) -> Spectrum {
-    guard moving else {
-      return (Array(repeating: 0.08, count: bars), Array(repeating: 0, count: bars))
-    }
+  private func levels(at t: Double) -> [Double] {
+    guard moving else { return Array(repeating: 0.08, count: bars) }
     if let live = spectrum?(bars) {
-      let smooth = follower.update(live)
-      return (smooth.music.map { 0.04 + 0.96 * $0 }, smooth.vocals)
+      return follower.update(live).map { 0.04 + 0.96 * $0 }
     }
     // No live analysis: each bar bounces on a few slow sines out of step
     // with the others; middle bars run a little taller.
-    let music: [Double] = (0..<bars).map { i in
+    return (0..<bars).map { i in
       let n = Double(i)
       let wobble = 0.45 * sin(t * (2.1 + n.truncatingRemainder(dividingBy: 5) * 0.37) + n * 1.7)
         + 0.35 * sin(t * (3.3 + n.truncatingRemainder(dividingBy: 3) * 0.51) + n * 0.9)
@@ -204,121 +194,72 @@ struct EqualizerBars: View {
       let centre = 1 - abs(n - Double(bars - 1) / 2) / Double(bars)
       return 0.12 + 0.88 * (0.25 + 0.75 * (wobble + 1) / 2) * (0.55 + 0.45 * centre)
     }
-    return (music, Array(repeating: 0, count: bars))
   }
 
-  private var vocalColor: Color { .white }
-
-  private func slotWidth(_ size: CGSize) -> CGFloat {
-    (size.width - spacing * CGFloat(bars - 1)) / CGFloat(bars)
-  }
-
-  /// Music bars rise from the bottom; vocals are thinner white bars in front.
+  /// Bars rising from the bottom, or growing both ways from the middle.
   private func drawBars(_ canvas: GraphicsContext, _ size: CGSize,
-                        _ music: [Double], _ vocals: [Double]) {
-    let width = slotWidth(size)
-    for (i, level) in music.enumerated() {
+                        _ levels: [Double], mirrored: Bool) {
+    let width = (size.width - spacing * CGFloat(bars - 1)) / CGFloat(bars)
+    for (i, level) in levels.enumerated() {
       let x = CGFloat(i) * (width + spacing)
       let height = max(3, size.height * level)
-      let rect = CGRect(x: x, y: size.height - height, width: width, height: height)
+      let y = mirrored ? (size.height - height) / 2 : size.height - height
+      let rect = CGRect(x: x, y: y, width: width, height: height)
+      let gradient = mirrored
+        ? Gradient(colors: [PM.accent.opacity(0.4), PM.accent, PM.accent.opacity(0.4)])
+        : Gradient(colors: [PM.accent, PM.accent.opacity(0.35)])
       canvas.fill(Path(roundedRect: rect, cornerRadius: min(width / 2, 6)),
-                  with: .linearGradient(Gradient(colors: [PM.accent, PM.accent.opacity(0.35)]),
+                  with: .linearGradient(gradient,
                                         startPoint: CGPoint(x: 0, y: rect.minY),
-                                        endPoint: CGPoint(x: 0, y: size.height)))
-      let vocal = vocals[i]
-      if vocal > 0.02 {
-        let vWidth = max(2, width * 0.45)
-        let vHeight = size.height * vocal
-        let vRect = CGRect(x: x + (width - vWidth) / 2, y: size.height - vHeight,
-                           width: vWidth, height: vHeight)
-        canvas.fill(Path(roundedRect: vRect, cornerRadius: vWidth / 2),
-                    with: .color(vocalColor.opacity(0.85)))
-      }
+                                        endPoint: CGPoint(x: 0, y: rect.maxY)))
     }
   }
 
-  /// Music grows up from the middle line, vocals grow down from it.
-  private func drawMirrored(_ canvas: GraphicsContext, _ size: CGSize,
-                            _ music: [Double], _ vocals: [Double]) {
-    let width = slotWidth(size)
-    let middle = size.height / 2
-    for (i, level) in music.enumerated() {
-      let x = CGFloat(i) * (width + spacing)
-      let up = max(2, middle * level)
-      canvas.fill(Path(roundedRect: CGRect(x: x, y: middle - up, width: width, height: up),
-                       cornerRadius: min(width / 2, 6)),
-                  with: .linearGradient(Gradient(colors: [PM.accent, PM.accent.opacity(0.4)]),
-                                        startPoint: CGPoint(x: 0, y: middle - up),
-                                        endPoint: CGPoint(x: 0, y: middle)))
-      let down = max(2, middle * vocals[i])
-      canvas.fill(Path(roundedRect: CGRect(x: x, y: middle + 2, width: width, height: down),
-                       cornerRadius: min(width / 2, 6)),
-                  with: .linearGradient(Gradient(colors: [vocalColor.opacity(0.85), vocalColor.opacity(0.2)]),
-                                        startPoint: CGPoint(x: 0, y: middle),
-                                        endPoint: CGPoint(x: 0, y: middle + down)))
-    }
-  }
-
-  /// Music points out from a circle; vocals point in from it, in white.
-  private func drawRadial(_ canvas: GraphicsContext, _ size: CGSize,
-                          _ music: [Double], _ vocals: [Double]) {
+  /// Bars pointing out from a circle, the two halves mirrored.
+  private func drawRadial(_ canvas: GraphicsContext, _ size: CGSize, _ levels: [Double]) {
     let centre = CGPoint(x: size.width / 2, y: size.height / 2)
     let radius = min(size.width, size.height) * 0.26
     let room = min(size.width, size.height) / 2 - radius
-    let count = music.count * 2  // left and right halves mirror each other
+    let count = levels.count * 2
     let width = max(3, 2 * .pi * radius / CGFloat(count) * 0.55)
-    func point(_ angle: Double, _ r: CGFloat) -> CGPoint {
-      CGPoint(x: centre.x + cos(angle) * r, y: centre.y + sin(angle) * r)
-    }
+    canvas.stroke(Path(ellipseIn: CGRect(x: centre.x - radius + 4, y: centre.y - radius + 4,
+                                         width: (radius - 4) * 2, height: (radius - 4) * 2)),
+                  with: .color(PM.accent.opacity(0.35)), lineWidth: 1.5)
     for k in 0..<count {
-      let i = k < music.count ? k : count - 1 - k
+      let i = k < levels.count ? k : count - 1 - k
       let angle = Double(k) / Double(count) * 2 * .pi - .pi / 2
-      var out = Path()
-      out.move(to: point(angle, radius))
-      out.addLine(to: point(angle, radius + max(4, room * music[i])))
-      canvas.stroke(out, with: .color(PM.accent.opacity(0.5 + 0.5 * music[i])),
+      let dx = cos(angle), dy = sin(angle)
+      var line = Path()
+      line.move(to: CGPoint(x: centre.x + dx * radius, y: centre.y + dy * radius))
+      let length = radius + max(4, room * levels[i])
+      line.addLine(to: CGPoint(x: centre.x + dx * length, y: centre.y + dy * length))
+      canvas.stroke(line, with: .color(PM.accent.opacity(0.5 + 0.5 * levels[i])),
                     style: StrokeStyle(lineWidth: width, lineCap: .round))
-      if vocals[i] > 0.02 {
-        var inward = Path()
-        inward.move(to: point(angle, radius - 6))
-        inward.addLine(to: point(angle, radius - 6 - radius * 0.7 * vocals[i]))
-        canvas.stroke(inward, with: .color(vocalColor.opacity(0.4 + 0.5 * vocals[i])),
-                      style: StrokeStyle(lineWidth: width * 0.7, lineCap: .round))
-      }
     }
   }
 
-  /// Music as a blue line filled below; vocals as a white line over it.
-  private func drawWave(_ canvas: GraphicsContext, _ size: CGSize,
-                        _ music: [Double], _ vocals: [Double]) {
-    func curve(_ values: [Double]) -> Path {
-      let step = size.width / CGFloat(max(1, values.count - 1))
-      let points = values.enumerated().map {
-        CGPoint(x: CGFloat($0.offset) * step, y: size.height * (1 - $0.element * 0.9))
-      }
-      var line = Path()
-      line.move(to: points[0])
-      for i in 1..<points.count {
-        let a = points[i - 1], b = points[i]
-        line.addQuadCurve(to: CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2), control: a)
-      }
-      line.addLine(to: points[points.count - 1])
-      return line
+  /// A smooth line through the levels, filled below.
+  private func drawWave(_ canvas: GraphicsContext, _ size: CGSize, _ levels: [Double]) {
+    let step = size.width / CGFloat(max(1, levels.count - 1))
+    let points = levels.enumerated().map {
+      CGPoint(x: CGFloat($0.offset) * step, y: size.height * (1 - $0.element * 0.9))
     }
-    let musicLine = curve(music)
-    var area = musicLine
+    var line = Path()
+    line.move(to: points[0])
+    for i in 1..<points.count {
+      let a = points[i - 1], b = points[i]
+      line.addQuadCurve(to: CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2), control: a)
+    }
+    line.addLine(to: points[points.count - 1])
+    var area = line
     area.addLine(to: CGPoint(x: size.width, y: size.height))
     area.addLine(to: CGPoint(x: 0, y: size.height))
     area.closeSubpath()
     canvas.fill(area, with: .linearGradient(
       Gradient(colors: [PM.accent.opacity(0.35), PM.accent.opacity(0)]),
       startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
-    canvas.stroke(musicLine, with: .color(PM.accent),
+    canvas.stroke(line, with: .color(PM.accent),
                   style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
-    if vocals.contains(where: { $0 > 0.02 }) {
-      canvas.stroke(curve(vocals), with: .color(vocalColor.opacity(0.85)),
-                    style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-    }
   }
 }
 
@@ -755,8 +696,6 @@ struct HistoryView: View {
 struct SettingsView: View {
   @EnvironmentObject private var model: PlayerModel
   @AppStorage(subtleAnimationsKey) private var subtleAnimations = true
-  @AppStorage(eqInsteadOfArtworkKey) private var eqInsteadOfArtwork = false
-  @AppStorage(eqStyleKey) private var eqStyle: EQStyle = .bars
   @AppStorage("audioQuality") private var quality = 1
   @State private var confirmSignOut = false
 
@@ -779,14 +718,8 @@ struct SettingsView: View {
         }
         Section {
           Toggle("Subtle animations", isOn: $subtleAnimations)
-          Toggle("Show EQ instead of artwork", isOn: $eqInsteadOfArtwork)
-          if eqInsteadOfArtwork {
-            Picker("EQ style", selection: $eqStyle) {
-              ForEach(EQStyle.allCases) { Text($0.label).tag($0) }
-            }
-          }
         } footer: {
-          Text("Subtle animations: a gentle wave behind the playing station and an equalizer on the player page. The equalizer follows the music; white shows an estimate of the vocals.")
+          Text("Subtle animations: a gentle wave behind the playing station and an equalizer on the player page that follows the music. Tap the artwork to show a larger equalizer.")
         }
         Section("Stations") {
           Picker("Sort", selection: Binding(

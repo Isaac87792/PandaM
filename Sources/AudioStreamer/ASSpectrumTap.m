@@ -134,7 +134,7 @@ static void ASSpectrumTapCallback(void *clientData, AudioQueueProcessingTapRef t
   vDSP_zvmags(&split, 1, power, 1, SPECTRUM_N / 2);
 }
 
-- (BOOL)music:(float *)music vocals:(float *)vocals count:(NSUInteger)count {
+- (BOOL)bands:(float *)bands count:(NSUInteger)count {
   if (count == 0 || _fft == NULL) return NO;
 
   float left[SPECTRUM_N], right[SPECTRUM_N];
@@ -151,64 +151,36 @@ static void ASSpectrumTapCallback(void *clientData, AudioQueueProcessingTapRef t
   os_unfair_lock_unlock(&_lock);
   if (written < SPECTRUM_N) return NO;
 
-  // Mid is what both speakers share (where a lead vocal sits); side is the
-  // difference (wide guitars, reverb, stereo keys).
-  float mid[SPECTRUM_N], side[SPECTRUM_N];
-  float half = 0.5f;
-  vDSP_vadd(left, 1, right, 1, mid, 1, SPECTRUM_N);
-  vDSP_vsmul(mid, 1, &half, mid, 1, SPECTRUM_N);
-  vDSP_vsub(right, 1, left, 1, side, 1, SPECTRUM_N);  // left - right
-  vDSP_vsmul(side, 1, &half, side, 1, SPECTRUM_N);
-
-  float midPower[SPECTRUM_N / 2], sidePower[SPECTRUM_N / 2];
-  [self power:mid into:midPower];
-  [self power:side into:sidePower];
+  // Both channels count: left and right power added together.
+  float leftPower[SPECTRUM_N / 2], rightPower[SPECTRUM_N / 2];
+  [self power:left into:leftPower];
+  [self power:right into:rightPower];
 
   double rate = _format.mSampleRate > 0 ? _format.mSampleRate : 44100;
   double binHz = rate / SPECTRUM_N;
   double ratio = SPECTRUM_HIGH_HZ / SPECTRUM_LOW_HZ;
 
-  float musicDB[count], vocalDB[count];
+  float levelDB[count];
   float loudest = -200;
   for (NSUInteger b = 0; b < count; b++) {
     double lo = SPECTRUM_LOW_HZ * pow(ratio, (double)b / count);
     double hi = SPECTRUM_LOW_HZ * pow(ratio, (double)(b + 1) / count);
     NSUInteger first = MAX(1, (NSUInteger)floor(lo / binHz));
     NSUInteger last = MIN(SPECTRUM_N / 2 - 1, MAX(first, (NSUInteger)ceil(hi / binHz)));
-    double centre = sqrt(lo * hi);
-    // Voice range, fading in from 150 Hz and out by 5 kHz.
-    double voice = 0;
-    if (centre > 150 && centre < 5000) {
-      voice = 1;
-      if (centre < 250) voice = (centre - 150) / 100;
-      if (centre > 3500) voice = (5000 - centre) / 1500;
-    }
-
-    double musicSum = 0, vocalSum = 0;
-    for (NSUInteger k = first; k <= last; k++) {
-      double m = midPower[k], s = sidePower[k];
-      // The centred part of the mid: what is left once anything as loud in
-      // the side is taken away.
-      double centred = MAX(0.0, m - 2.0 * s);
-      double vocal = centred * voice;
-      vocalSum += vocal;
-      musicSum += MAX(0.0, m + s - vocal);
-    }
-    double bins = last - first + 1;
+    double sum = 0;
+    for (NSUInteger k = first; k <= last; k++) sum += leftPower[k] + rightPower[k];
     // Higher bands hold less energy; tilt up 3 dB an octave so the bars
     // look even across the range.
-    double tilt = 3.0 * log2(centre / 1000.0);
-    musicDB[b] = 10 * log10(musicSum / bins + 1e-12) + tilt;
-    vocalDB[b] = voice > 0 ? 10 * log10(vocalSum / bins + 1e-12) + tilt : -200;
-    loudest = MAX(loudest, MAX(musicDB[b], vocalDB[b]));
+    double tilt = 3.0 * log2(sqrt(lo * hi) / 1000.0);
+    levelDB[b] = 10 * log10(sum / (last - first + 1) + 1e-12) + tilt;
+    loudest = MAX(loudest, levelDB[b]);
   }
 
   // Automatic gain: follow the loudest band up at once, let it fall slowly.
   _reference = MAX(loudest, _reference - 0.3f);
   float floorDB = _reference - SPECTRUM_RANGE_DB;
   for (NSUInteger b = 0; b < count; b++) {
-    music[b] = fminf(1, fmaxf(0, (musicDB[b] - floorDB) / SPECTRUM_RANGE_DB));
-    vocals[b] = fminf(1, fmaxf(0, (vocalDB[b] - floorDB) / SPECTRUM_RANGE_DB));
+    bands[b] = fminf(1, fmaxf(0, (levelDB[b] - floorDB) / SPECTRUM_RANGE_DB));
   }
   return YES;
 }

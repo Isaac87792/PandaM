@@ -669,10 +669,10 @@ static void MyAudioQueueIsRunningCallback(void *inUserData, AudioQueueRef inAQ,
   gSpectrumEnabled = enabled;
 }
 
-- (BOOL)spectrumMusic:(float *)music vocals:(float *)vocals count:(NSUInteger)count {
+- (BOOL)spectrumBands:(float *)bands count:(NSUInteger)count {
 #if TARGET_OS_IPHONE
   if (state_ != AS_PLAYING || self.spectrumTap == nil) return NO;
-  return [self.spectrumTap music:music vocals:vocals count:count];
+  return [self.spectrumTap bands:bands count:count];
 #else
   return NO;
 #endif

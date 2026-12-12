@@ -247,8 +247,8 @@ NSString * const ASAttemptingNewSong = @"ASAttemptingNewSong";
   return [stream progress:ret];
 }
 
-- (BOOL)spectrumMusic:(float *)music vocals:(float *)vocals count:(NSUInteger)count {
-  return [stream spectrumMusic:music vocals:vocals count:count];
+- (BOOL)spectrumBands:(float *)bands count:(NSUInteger)count {
+  return [stream spectrumBands:bands count:count];
 }
 
 - (BOOL)duration:(double *)ret {
