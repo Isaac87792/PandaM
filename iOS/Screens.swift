@@ -8,6 +8,28 @@ import SwiftUI
 
 // MARK: - Shared pieces
 
+extension View {
+  /// Nothing shows behind the tab bar: an opaque strip in the page color
+  /// covers the area under the bottom buttons, with a short fade above it,
+  /// so rows fade out as they reach the bar instead of sliding behind it.
+  func stopsAboveTabBar() -> some View {
+    overlay {
+      GeometryReader { g in
+        VStack(spacing: 0) {
+          // Rows fade out just above the buttons instead of stopping hard.
+          LinearGradient(colors: [PM.background.opacity(0), PM.background],
+                         startPoint: .top, endPoint: .bottom)
+            .frame(height: 44)
+          PM.background.frame(height: g.safeAreaInsets.bottom)
+        }
+        .frame(maxHeight: .infinity, alignment: .bottom)
+        .offset(y: g.safeAreaInsets.bottom)
+      }
+      .allowsHitTesting(false)
+    }
+  }
+}
+
 struct ArtworkView: View {
   let image: UIImage?
   var corner: CGFloat = 8
@@ -278,7 +300,8 @@ struct NowPlayingView: View {
         ArtworkView(image: model.artwork, corner: 14)
           .frame(maxWidth: 360, maxHeight: 360)
           .shadow(radius: 20)
-          .padding(.top, 12)
+          // Pulled up under the station name (Isaac: gap 70% smaller).
+          .padding(.top, -8)
           .layoutPriority(-1)
 
         VStack(spacing: 4) {
@@ -347,7 +370,7 @@ struct NowPlayingView: View {
         .padding(.bottom, 12)
     }
     .padding(.horizontal, 28)
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     .background(PM.background.ignoresSafeArea())
   }
 

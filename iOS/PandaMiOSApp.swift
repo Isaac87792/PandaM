@@ -76,6 +76,7 @@ struct RootView: View {
       })
     return TabView(selection: selection) {
       StationsView(path: $stationsPath)
+        .stopsAboveTabBar()
         .tabItem { Label("Stations", systemImage: "radio") }
         .tag(Tab.stations)
       NavigationStack {
@@ -83,12 +84,15 @@ struct RootView: View {
           .navigationTitle(model.stations.first { $0.id == model.currentStationID }?.name ?? "Player")
           .navigationBarTitleDisplayMode(.inline)
       }
+        .stopsAboveTabBar()
         .tabItem { Label("Player", systemImage: "play.circle") }
         .tag(Tab.player)
       HistoryView()
+        .stopsAboveTabBar()
         .tabItem { Label("History", systemImage: "clock") }
         .tag(Tab.history)
       SettingsView()
+        .stopsAboveTabBar()
         .tabItem { Label("Settings", systemImage: "gearshape") }
         .tag(Tab.settings)
     }
