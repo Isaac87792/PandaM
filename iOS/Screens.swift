@@ -117,6 +117,44 @@ struct PlayingWave: View {
   }
 }
 
+/// Animated equalizer bars for the player page. It is decoration: the bars
+/// dance while music plays and settle low when paused; they do not follow
+/// the actual sound.
+struct EqualizerBars: View {
+  var moving: Bool
+  var bars = 28
+
+  var body: some View {
+    TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !moving)) { context in
+      let t = context.date.timeIntervalSinceReferenceDate
+      Canvas { canvas, size in
+        let gap: CGFloat = 3
+        let width = (size.width - gap * CGFloat(bars - 1)) / CGFloat(bars)
+        for i in 0..<bars {
+          let n = Double(i)
+          // A few slow sines per bar, out of step with each other, give an
+          // irregular but smooth bounce; middle bars run a little taller.
+          let wave = 0.45 * sin(t * (2.1 + n.truncatingRemainder(dividingBy: 5) * 0.37) + n * 1.7)
+            + 0.35 * sin(t * (3.3 + n.truncatingRemainder(dividingBy: 3) * 0.51) + n * 0.9)
+            + 0.20 * sin(t * 5.7 + n * 2.3)
+          let centre = 1 - abs(n - Double(bars - 1) / 2) / Double(bars)
+          let level = moving ? (0.25 + 0.75 * (wave + 1) / 2) * (0.55 + 0.45 * centre) : 0.12
+          let height = max(3, size.height * level)
+          let rect = CGRect(x: CGFloat(i) * (width + gap), y: size.height - height,
+                            width: width, height: height)
+          canvas.fill(Path(roundedRect: rect, cornerRadius: width / 2),
+                      with: .linearGradient(
+                        Gradient(colors: [PM.accent, PM.accent.opacity(0.35)]),
+                        startPoint: CGPoint(x: 0, y: size.height - height),
+                        endPoint: CGPoint(x: 0, y: size.height)))
+        }
+      }
+    }
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
+  }
+}
+
 // MARK: - Sign in
 
 struct SignInView: View {
@@ -348,6 +386,7 @@ struct NewStationView: View {
 
 struct NowPlayingView: View {
   @EnvironmentObject private var model: PlayerModel
+  @AppStorage(subtleAnimationsKey) private var subtleAnimations = true
 
   var body: some View {
     // Everything fits on one screen: the artwork gives up space first, so
@@ -375,6 +414,11 @@ struct NowPlayingView: View {
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
+
+        if subtleAnimations && model.track != nil {
+          EqualizerBars(moving: model.isPlaying)
+            .frame(height: 32)
+        }
 
         VStack(spacing: 4) {
           ProgressView(value: min(model.elapsed, max(model.duration, 1)),
@@ -423,7 +467,8 @@ struct NowPlayingView: View {
           }
         }
         .font(.footnote)
-        .padding(.bottom, 12)
+        // Clear of the fade above the tab bar (stopsAboveTabBar).
+        .padding(.bottom, 50)
     }
     .padding(.horizontal, 28)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -503,7 +548,7 @@ struct SettingsView: View {
         Section {
           Toggle("Subtle animations", isOn: $subtleAnimations)
         } footer: {
-          Text("A gentle wave behind the playing station.")
+          Text("A gentle wave behind the playing station and an equalizer on the player page.")
         }
         Section("Stations") {
           Picker("Sort", selection: Binding(
