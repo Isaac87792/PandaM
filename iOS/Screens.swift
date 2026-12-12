@@ -557,6 +557,35 @@ struct NowPlayingView: View {
   @AppStorage(eqInsteadOfArtworkKey) private var eqInsteadOfArtwork = false
   @AppStorage(eqStyleKey) private var eqStyle: EQStyle = .bars
 
+  /// Small button in the EQ card's corner: change the EQ style here, or go
+  /// back to the artwork, without a trip to Settings (Isaac).
+  private var eqOptionsButton: some View {
+    Menu {
+      Picker("EQ style", selection: $eqStyle) {
+        ForEach(EQStyle.allCases) { style in
+          Text(style.label).tag(style)
+        }
+      }
+      .pickerStyle(.inline)
+      Divider()
+      Button {
+        eqInsteadOfArtwork = false
+      } label: {
+        Label("Show artwork", systemImage: "photo")
+      }
+    } label: {
+      Image(systemName: "slider.horizontal.3")
+        .font(.system(size: 14, weight: .semibold))
+        .foregroundStyle(.white.opacity(0.8))
+        .frame(width: 30, height: 30)
+        .background(.white.opacity(0.1), in: Circle())
+        .frame(width: 44, height: 44)  // easy to hit
+        .contentShape(Rectangle())
+    }
+    .padding(6)
+    .accessibilityLabel("EQ options")
+  }
+
   var body: some View {
     // Everything fits on one screen: the artwork gives up space first, so
     // long titles never push the controls under the tab bar.
@@ -571,6 +600,7 @@ struct NowPlayingView: View {
                               style: eqStyle, spectrum: model.spectrum(bands:))
                   .padding(22)
               }
+              .overlay(alignment: .topTrailing) { eqOptionsButton }
               .aspectRatio(1, contentMode: .fit)
           } else {
             ArtworkView(image: model.artwork, corner: 14)
