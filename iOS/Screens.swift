@@ -182,10 +182,17 @@ struct StationsView: View {
             path = [.playing]
           } label: {
             HStack(spacing: 12) {
-              Image(systemName: station.isShuffle ? "shuffle" : "radio")
-                .foregroundStyle(station.id == model.currentStationID ? PM.accent : .white)
-                .frame(width: 24)
-              Text(station.name)
+              Group {
+                if station.isShuffle {
+                  // Pandora names it "🔀 Shuffle"; show that emoji once, as the icon.
+                  Text("🔀")
+                } else {
+                  Image(systemName: "radio")
+                    .foregroundStyle(station.id == model.currentStationID ? PM.accent : .white)
+                }
+              }
+              .frame(width: 24)
+              Text(station.isShuffle ? shuffleName(station.name) : station.name)
                 .foregroundStyle(station.id == model.currentStationID ? PM.accent : .white)
                 .lineLimit(2)
               Spacer(minLength: 8)
@@ -251,6 +258,13 @@ struct StationsView: View {
       .sheet(isPresented: $showNewStation) { NewStationView() }
     }
   }
+}
+
+/// The shuffle station's name without the 🔀 Pandora puts in front of it.
+private func shuffleName(_ name: String) -> String {
+  let trimmed = name.replacingOccurrences(of: "🔀", with: "")
+    .trimmingCharacters(in: .whitespaces)
+  return trimmed.isEmpty ? "Shuffle" : trimmed
 }
 
 struct NewStationView: View {
