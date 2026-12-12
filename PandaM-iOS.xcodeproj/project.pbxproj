@@ -261,7 +261,7 @@
 					"$(SRCROOT)/Sources/**",
 					"$(SRCROOT)/ImportedSources/**",
 				);
-				CODE_SIGN_ENTITLEMENTS = "iOS/PandaM-iOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "iOS/PandaM-iOS.entitlements";
 				INFOPLIST_FILE = iOS/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = PandaM;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
@@ -302,7 +302,7 @@
 					"$(SRCROOT)/Sources/**",
 					"$(SRCROOT)/ImportedSources/**",
 				);
-				CODE_SIGN_ENTITLEMENTS = "iOS/PandaM-iOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "iOS/PandaM-iOS.entitlements";
 				INFOPLIST_FILE = iOS/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = PandaM;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
