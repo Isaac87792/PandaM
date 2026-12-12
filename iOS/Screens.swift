@@ -117,41 +117,128 @@ struct PlayingWave: View {
   }
 }
 
-/// Animated equalizer bars for the player page. It is decoration: the bars
-/// dance while music plays and settle low when paused; they do not follow
-/// the actual sound.
+/// Settings > Show EQ instead of artwork (off unless turned on).
+let eqInsteadOfArtworkKey = "pandam.eqInsteadOfArtwork"
+
+/// Settings > EQ style, for the large equalizer shown instead of artwork.
+let eqStyleKey = "pandam.eqStyle"
+
+enum EQStyle: String, CaseIterable, Identifiable {
+  case bars, mirrored, radial, wave
+  var id: String { rawValue }
+  var label: String {
+    switch self {
+    case .bars: return "Bars"
+    case .mirrored: return "Mirrored"
+    case .radial: return "Radial"
+    case .wave: return "Wave"
+    }
+  }
+}
+
+/// Equalizer for the player page. It is decoration linked to the playing
+/// state: it dances while music plays and settles low when paused. It does
+/// not follow the actual sound.
 struct EqualizerBars: View {
   var moving: Bool
   var bars = 28
+  var spacing: CGFloat = 3
+  var style: EQStyle = .bars
 
   var body: some View {
     TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !moving)) { context in
       let t = context.date.timeIntervalSinceReferenceDate
+      // Each bar bounces on a few slow sines out of step with the others;
+      // middle bars run a little taller. Paused: all settle low.
+      let levels: [Double] = (0..<bars).map { i in
+        let n = Double(i)
+        let wobble = 0.45 * sin(t * (2.1 + n.truncatingRemainder(dividingBy: 5) * 0.37) + n * 1.7)
+          + 0.35 * sin(t * (3.3 + n.truncatingRemainder(dividingBy: 3) * 0.51) + n * 0.9)
+          + 0.20 * sin(t * 5.7 + n * 2.3)
+        let centre = 1 - abs(n - Double(bars - 1) / 2) / Double(bars)
+        let shape = (0.25 + 0.75 * (wobble + 1) / 2) * (0.55 + 0.45 * centre)
+        return moving ? 0.12 + 0.88 * shape : 0.08
+      }
       Canvas { canvas, size in
-        let gap: CGFloat = 3
-        let width = (size.width - gap * CGFloat(bars - 1)) / CGFloat(bars)
-        for i in 0..<bars {
-          let n = Double(i)
-          // A few slow sines per bar, out of step with each other, give an
-          // irregular but smooth bounce; middle bars run a little taller.
-          let wave = 0.45 * sin(t * (2.1 + n.truncatingRemainder(dividingBy: 5) * 0.37) + n * 1.7)
-            + 0.35 * sin(t * (3.3 + n.truncatingRemainder(dividingBy: 3) * 0.51) + n * 0.9)
-            + 0.20 * sin(t * 5.7 + n * 2.3)
-          let centre = 1 - abs(n - Double(bars - 1) / 2) / Double(bars)
-          let level = moving ? (0.25 + 0.75 * (wave + 1) / 2) * (0.55 + 0.45 * centre) : 0.12
-          let height = max(3, size.height * level)
-          let rect = CGRect(x: CGFloat(i) * (width + gap), y: size.height - height,
-                            width: width, height: height)
-          canvas.fill(Path(roundedRect: rect, cornerRadius: width / 2),
-                      with: .linearGradient(
-                        Gradient(colors: [PM.accent, PM.accent.opacity(0.35)]),
-                        startPoint: CGPoint(x: 0, y: size.height - height),
-                        endPoint: CGPoint(x: 0, y: size.height)))
+        switch style {
+        case .bars: drawBars(canvas, size, levels, mirrored: false)
+        case .mirrored: drawBars(canvas, size, levels, mirrored: true)
+        case .radial: drawRadial(canvas, size, levels)
+        case .wave: drawWave(canvas, size, levels, t: t)
         }
       }
     }
     .allowsHitTesting(false)
     .accessibilityHidden(true)
+  }
+
+  /// Bars rising from the bottom, or growing both ways from the middle.
+  private func drawBars(_ canvas: GraphicsContext, _ size: CGSize, _ levels: [Double],
+                        mirrored: Bool) {
+    let width = (size.width - spacing * CGFloat(bars - 1)) / CGFloat(bars)
+    for (i, level) in levels.enumerated() {
+      let height = max(3, size.height * level)
+      let y = mirrored ? (size.height - height) / 2 : size.height - height
+      let rect = CGRect(x: CGFloat(i) * (width + spacing), y: y, width: width, height: height)
+      let colors = mirrored
+        ? [PM.accent.opacity(0.35), PM.accent, PM.accent.opacity(0.35)]
+        : [PM.accent, PM.accent.opacity(0.35)]
+      canvas.fill(Path(roundedRect: rect, cornerRadius: min(width / 2, 6)),
+                  with: .linearGradient(Gradient(colors: colors),
+                                        startPoint: CGPoint(x: 0, y: y),
+                                        endPoint: CGPoint(x: 0, y: y + height)))
+    }
+  }
+
+  /// Bars pointing out from a circle, like a ring of light.
+  private func drawRadial(_ canvas: GraphicsContext, _ size: CGSize, _ levels: [Double]) {
+    let centre = CGPoint(x: size.width / 2, y: size.height / 2)
+    let radius = min(size.width, size.height) * 0.22
+    let room = min(size.width, size.height) / 2 - radius
+    let count = levels.count * 2  // both halves, mirrored left and right
+    let width = max(3, 2 * .pi * radius / CGFloat(count) * 0.55)
+    for k in 0..<count {
+      let level = levels[k < levels.count ? k : count - 1 - k]
+      let angle = Double(k) / Double(count) * 2 * .pi - .pi / 2
+      let length = max(4, room * level)
+      var bar = Path()
+      bar.move(to: CGPoint(x: centre.x + cos(angle) * radius, y: centre.y + sin(angle) * radius))
+      bar.addLine(to: CGPoint(x: centre.x + cos(angle) * (radius + length),
+                              y: centre.y + sin(angle) * (radius + length)))
+      canvas.stroke(bar, with: .color(PM.accent.opacity(0.5 + 0.5 * level)),
+                    style: StrokeStyle(lineWidth: width, lineCap: .round))
+    }
+    canvas.stroke(Path(ellipseIn: CGRect(x: centre.x - radius * 0.8, y: centre.y - radius * 0.8,
+                                         width: radius * 1.6, height: radius * 1.6)),
+                  with: .color(PM.accent.opacity(0.35)), lineWidth: 2)
+  }
+
+  /// A smooth line through the bar heights, filled softly underneath.
+  private func drawWave(_ canvas: GraphicsContext, _ size: CGSize, _ levels: [Double],
+                        t: Double) {
+    for (layer, alpha) in [(0, 1.0), (1, 0.45)] {
+      let step = size.width / CGFloat(levels.count - 1)
+      let points = levels.enumerated().map { i, level -> CGPoint in
+        let lift = layer == 0 ? level : level * (0.6 + 0.2 * sin(t * 1.3 + Double(i)))
+        return CGPoint(x: CGFloat(i) * step, y: size.height * (1 - lift * 0.9))
+      }
+      var line = Path()
+      line.move(to: points[0])
+      for i in 1..<points.count {
+        let a = points[i - 1], b = points[i]
+        line.addQuadCurve(to: CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2), control: a)
+      }
+      line.addLine(to: points[points.count - 1])
+      var area = line
+      area.addLine(to: CGPoint(x: size.width, y: size.height))
+      area.addLine(to: CGPoint(x: 0, y: size.height))
+      area.closeSubpath()
+      canvas.fill(area, with: .linearGradient(
+        Gradient(colors: [PM.accent.opacity(0.35 * alpha), PM.accent.opacity(0)]),
+        startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+      canvas.stroke(line, with: .color(PM.accent.opacity(alpha)),
+                    style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+    }
   }
 }
 
@@ -387,12 +474,28 @@ struct NewStationView: View {
 struct NowPlayingView: View {
   @EnvironmentObject private var model: PlayerModel
   @AppStorage(subtleAnimationsKey) private var subtleAnimations = true
+  @AppStorage(eqInsteadOfArtworkKey) private var eqInsteadOfArtwork = false
+  @AppStorage(eqStyleKey) private var eqStyle: EQStyle = .bars
 
   var body: some View {
     // Everything fits on one screen: the artwork gives up space first, so
     // long titles never push the controls under the tab bar.
     VStack(spacing: 18) {
-        ArtworkView(image: model.artwork, corner: 14)
+        Group {
+          if eqInsteadOfArtwork {
+            // A large equalizer on a card the size of the artwork.
+            RoundedRectangle(cornerRadius: 14)
+              .fill(PM.card)
+              .overlay {
+                EqualizerBars(moving: model.isPlaying, bars: 16, spacing: 6,
+                              style: eqStyle)
+                  .padding(22)
+              }
+              .aspectRatio(1, contentMode: .fit)
+          } else {
+            ArtworkView(image: model.artwork, corner: 14)
+          }
+        }
           .frame(maxWidth: 360, maxHeight: 360)
           .shadow(radius: 20)
           // Pulled up under the station name (Isaac: gap 70% smaller).
@@ -415,7 +518,7 @@ struct NowPlayingView: View {
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
 
-        if subtleAnimations && model.track != nil {
+        if subtleAnimations && !eqInsteadOfArtwork && model.track != nil {
           EqualizerBars(moving: model.isPlaying)
             .frame(height: 32)
         }
@@ -438,11 +541,13 @@ struct NowPlayingView: View {
           control(model.isPlaying ? "pause.circle.fill" : "play.circle.fill", size: 64) {
             model.playPause()
           }
+          .tint(PM.accent)  // Play/Pause stays blue (Isaac)
           control("forward.fill") { model.next() }
           control("hand.thumbsup\(model.track?.rating == .liked ? ".fill" : "")") {
             model.like()
           }
         }
+        .tint(.white)
 
         StatusBanner()
 
@@ -467,6 +572,7 @@ struct NowPlayingView: View {
           }
         }
         .font(.footnote)
+        .tint(.white)
         // Clear of the fade above the tab bar (stopsAboveTabBar).
         .padding(.bottom, 50)
     }
@@ -525,6 +631,8 @@ struct HistoryView: View {
 struct SettingsView: View {
   @EnvironmentObject private var model: PlayerModel
   @AppStorage(subtleAnimationsKey) private var subtleAnimations = true
+  @AppStorage(eqInsteadOfArtworkKey) private var eqInsteadOfArtwork = false
+  @AppStorage(eqStyleKey) private var eqStyle: EQStyle = .bars
   @AppStorage("audioQuality") private var quality = 1
   @State private var confirmSignOut = false
 
@@ -547,8 +655,14 @@ struct SettingsView: View {
         }
         Section {
           Toggle("Subtle animations", isOn: $subtleAnimations)
+          Toggle("Show EQ instead of artwork", isOn: $eqInsteadOfArtwork)
+          if eqInsteadOfArtwork {
+            Picker("EQ style", selection: $eqStyle) {
+              ForEach(EQStyle.allCases) { Text($0.label).tag($0) }
+            }
+          }
         } footer: {
-          Text("A gentle wave behind the playing station and an equalizer on the player page.")
+          Text("Subtle animations: a gentle wave behind the playing station and an equalizer on the player page.")
         }
         Section("Stations") {
           Picker("Sort", selection: Binding(
