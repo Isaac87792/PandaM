@@ -140,20 +140,25 @@ struct SignInView: View {
 
 struct StationsView: View {
   @EnvironmentObject private var model: PlayerModel
+  /// Owned by RootView so the Stations tab button can return to the list.
+  @Binding var path: [StationsPage]
   @State private var renaming: PlayerModel.StationInfo?
   @State private var newName = ""
   @State private var deleting: PlayerModel.StationInfo?
   @State private var showNewStation = false
 
   var body: some View {
-    NavigationStack {
+    NavigationStack(path: $path) {
       List {
         Section { StatusBanner() }
           .listRowBackground(Color.clear)
           .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
 
         ForEach(model.stations) { station in
-          Button { model.play(stationID: station.id) } label: {
+          Button {
+            model.play(stationID: station.id)
+            path = [.playing]
+          } label: {
             HStack(spacing: 12) {
               Image(systemName: station.isShuffle ? "shuffle" : "radio")
                 .foregroundStyle(station.id == model.currentStationID ? PM.accent : .secondary)
@@ -185,6 +190,11 @@ struct StationsView: View {
       .background(PM.background)
       .navigationTitle("Stations")
       .refreshable { PandaMAppDelegate.shared?.stations?.refreshList(nil) }
+      .navigationDestination(for: StationsPage.self) { _ in
+        NowPlayingView()
+          .navigationTitle(model.stations.first { $0.id == model.currentStationID }?.name ?? "")
+          .navigationBarTitleDisplayMode(.inline)
+      }
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           Menu {
@@ -256,41 +266,7 @@ struct NewStationView: View {
   }
 }
 
-// MARK: - Mini player and now playing
-
-struct MiniPlayer: View {
-  @EnvironmentObject private var model: PlayerModel
-  let open: () -> Void
-
-  var body: some View {
-    HStack(spacing: 12) {
-      Button(action: open) {
-        HStack(spacing: 12) {
-          ArtworkView(image: model.artwork, corner: 6).frame(width: 44, height: 44)
-          VStack(alignment: .leading, spacing: 2) {
-            Text(model.track?.title ?? "").font(.subheadline.bold()).lineLimit(1)
-            Text(model.track?.artist ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(1)
-          }
-          Spacer(minLength: 0)
-        }
-        .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      Button { model.playPause() } label: {
-        Image(systemName: model.isPlaying ? "pause.fill" : "play.fill").font(.title3)
-      }
-      .frame(width: 40, height: 40)
-      Button { model.next() } label: { Image(systemName: "forward.fill").font(.title3) }
-        .frame(width: 40, height: 40)
-    }
-    .foregroundStyle(.primary)
-    .padding(.horizontal, 12)
-    .padding(.vertical, 8)
-    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
-    .padding(.horizontal, 8)
-    .padding(.bottom, 4)
-  }
-}
+// MARK: - Now playing
 
 struct NowPlayingView: View {
   @EnvironmentObject private var model: PlayerModel
@@ -358,9 +334,6 @@ struct NowPlayingView: View {
         }
         .font(.footnote)
 
-        if model.track?.titleURL != nil {
-          Button("Open in Pandora") { model.openSongInPandora() }.font(.footnote)
-        }
       }
       .padding(.horizontal, 28)
       .padding(.bottom, 30)
