@@ -182,16 +182,11 @@ struct StationsView: View {
             path = [.playing]
           } label: {
             HStack(spacing: 12) {
-              Group {
-                if station.isShuffle {
-                  // Pandora names it "🔀 Shuffle"; show that emoji once, as the icon.
-                  Text("🔀")
-                } else {
-                  Image(systemName: "radio")
-                    .foregroundStyle(station.id == model.currentStationID ? PM.accent : .white)
-                }
-              }
-              .frame(width: 24)
+              // Pandora names the shuffle station "🔀 Shuffle"; the name drops
+              // the emoji so the row has one shuffle icon, this one.
+              Image(systemName: station.isShuffle ? "shuffle" : "radio")
+                .foregroundStyle(station.id == model.currentStationID ? PM.accent : .white)
+                .frame(width: 24)
               Text(station.isShuffle ? shuffleName(station.name) : station.name)
                 .foregroundStyle(station.id == model.currentStationID ? PM.accent : .white)
                 .lineLimit(2)
