@@ -122,6 +122,9 @@ let eqInsteadOfArtworkKey = "pandam.eqInsteadOfArtwork"
 
 /// Settings > EQ style, for the large equalizer shown instead of artwork.
 let eqStyleKey = "pandam.eqStyle"
+/// Retro look for the large equalizer: more, narrower, square bars and a
+/// jagged line with less smoothing (Isaac). Off by default.
+let eqGranularKey = "pandam.eqGranular"
 
 enum EQStyle: String, CaseIterable, Identifiable {
   case bars, mirrored, wave  // Radial dropped (Isaac)
@@ -142,7 +145,7 @@ final class SpectrumFollower {
   private(set) var levels: [Double] = []
   private var average: [Double] = []
 
-  func update(_ target: [Double]) -> [Double] {
+  func update(_ target: [Double], granular: Bool = false) -> [Double] {
     guard levels.count == target.count else {
       levels = target
       average = target
@@ -152,7 +155,9 @@ final class SpectrumFollower {
     let punched = zip(target, average).map { now, avg in
       min(1, max(0, avg * 0.75 + (now - avg) * 2.4))
     }
-    levels = zip(levels, punched).map { a, b in a + (b - a) * (b > a ? 0.85 : 0.3) }
+    // Granular: almost no easing, so the bars twitch like an old hi-fi.
+    let rise = granular ? 1.0 : 0.85, fall = granular ? 0.55 : 0.3
+    levels = zip(levels, punched).map { a, b in a + (b - a) * (b > a ? rise : fall) }
     return levels
   }
 }
@@ -166,6 +171,8 @@ struct EqualizerBars: View {
   var bars = 28
   var spacing: CGFloat = 3
   var style: EQStyle = .bars
+  /// Retro look: square bars, straight-segment line, less easing.
+  var granular = false
   /// Live bands for a number of bars; nil when there are none.
   var spectrum: ((Int) -> [Double]?)? = nil
   @State private var follower = SpectrumFollower()
@@ -188,7 +195,7 @@ struct EqualizerBars: View {
   private func levels(at t: Double) -> [Double] {
     guard moving else { return Array(repeating: 0.08, count: bars) }
     if let live = spectrum?(bars) {
-      return follower.update(live).map { 0.04 + 0.96 * $0 }
+      return follower.update(live, granular: granular).map { 0.04 + 0.96 * $0 }
     }
     // No live analysis: each bar bounces on a few slow sines out of step
     // with the others; middle bars run a little taller.
@@ -214,7 +221,7 @@ struct EqualizerBars: View {
       let gradient = mirrored
         ? Gradient(colors: [PM.accent.opacity(0.4), PM.accent, PM.accent.opacity(0.4)])
         : Gradient(colors: [PM.accent, PM.accent.opacity(0.35)])
-      canvas.fill(Path(roundedRect: rect, cornerRadius: min(width / 2, 6)),
+      canvas.fill(Path(roundedRect: rect, cornerRadius: granular ? 1 : min(width / 2, 6)),
                   with: .linearGradient(gradient,
                                         startPoint: CGPoint(x: 0, y: rect.minY),
                                         endPoint: CGPoint(x: 0, y: rect.maxY)))
@@ -231,7 +238,11 @@ struct EqualizerBars: View {
     line.move(to: points[0])
     for i in 1..<points.count {
       let a = points[i - 1], b = points[i]
-      line.addQuadCurve(to: CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2), control: a)
+      if granular {
+        line.addLine(to: b)  // straight segments: a jagged, retro trace
+      } else {
+        line.addQuadCurve(to: CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2), control: a)
+      }
     }
     line.addLine(to: points[points.count - 1])
     var area = line
@@ -242,7 +253,9 @@ struct EqualizerBars: View {
       Gradient(colors: [PM.accent.opacity(0.35), PM.accent.opacity(0)]),
       startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
     canvas.stroke(line, with: .color(PM.accent),
-                  style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                  style: granular
+                    ? StrokeStyle(lineWidth: 2, lineCap: .square, lineJoin: .miter)
+                    : StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
   }
 }
 
@@ -480,6 +493,7 @@ struct NowPlayingView: View {
   @AppStorage(subtleAnimationsKey) private var subtleAnimations = true
   @AppStorage(eqInsteadOfArtworkKey) private var eqInsteadOfArtwork = false
   @AppStorage(eqStyleKey) private var eqStyle: EQStyle = .bars
+  @AppStorage(eqGranularKey) private var eqGranular = false
 
   /// What a tap on the large equalizer offers: its styles, or the artwork
   /// back (Isaac: tap the EQ itself, no corner button).
@@ -490,6 +504,8 @@ struct NowPlayingView: View {
       }
     }
     .pickerStyle(.inline)
+    Divider()
+    Toggle("Granular EQ", isOn: $eqGranular)
     Divider()
     Button {
       eqInsteadOfArtwork = false
@@ -512,8 +528,11 @@ struct NowPlayingView: View {
               RoundedRectangle(cornerRadius: 14)
                 .fill(PM.card)
                 .overlay {
-                  EqualizerBars(moving: model.isPlaying, bars: 16, spacing: 6,
-                                style: eqStyle, spectrum: model.spectrum(bands:))
+                  EqualizerBars(moving: model.isPlaying,
+                                bars: eqGranular ? 40 : 16,
+                                spacing: eqGranular ? 2.5 : 6,
+                                style: eqStyle, granular: eqGranular,
+                                spectrum: model.spectrum(bands:))
                     .padding(22)
                 }
                 .aspectRatio(1, contentMode: .fit)
