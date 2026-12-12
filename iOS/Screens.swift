@@ -272,19 +272,30 @@ struct NowPlayingView: View {
   @EnvironmentObject private var model: PlayerModel
 
   var body: some View {
-    ScrollView {
-      VStack(spacing: 22) {
+    // Everything fits on one screen: the artwork gives up space first, so
+    // long titles never push the controls under the tab bar.
+    VStack(spacing: 18) {
         ArtworkView(image: model.artwork, corner: 14)
-          .frame(maxWidth: 360)
+          .frame(maxWidth: 360, maxHeight: 360)
           .shadow(radius: 20)
-          .padding(.top, 30)
+          .padding(.top, 12)
+          .layoutPriority(-1)
 
         VStack(spacing: 4) {
           Text(model.track?.title ?? "Nothing playing")
-            .font(.title3.bold()).multilineTextAlignment(.center)
-          Text(model.track?.artist ?? "").foregroundStyle(.secondary)
-          Text(model.track?.album ?? "").font(.footnote).foregroundStyle(.tertiary)
+            .font(.title3.bold())
+            .lineLimit(3)
+            .minimumScaleFactor(0.8)
+          Text(model.track?.artist ?? "")
+            .foregroundStyle(.secondary)
+            .lineLimit(2)
+            .minimumScaleFactor(0.8)
+          Text(model.track?.album ?? "")
+            .font(.footnote).foregroundStyle(.tertiary)
+            .lineLimit(2)
         }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
 
         VStack(spacing: 4) {
           ProgressView(value: min(model.elapsed, max(model.duration, 1)),
@@ -333,11 +344,10 @@ struct NowPlayingView: View {
           }
         }
         .font(.footnote)
-
-      }
-      .padding(.horizontal, 28)
-      .padding(.bottom, 30)
+        .padding(.bottom, 12)
     }
+    .padding(.horizontal, 28)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(PM.background.ignoresSafeArea())
   }
 
