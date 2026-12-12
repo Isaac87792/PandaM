@@ -325,7 +325,7 @@ PandaMAppDelegate *PMSharedAppDelegate(void) {
     if (other != nil) err = other;
   } else if ([nsErrorDomain isEqualToString:NSURLErrorDomain] &&
              nsErrorCode.integerValue == NSURLErrorTimedOut) {
-    err = @"The Pandora request timed out. Check your network, then try again.";
+    err = @"The request timed out. Check your network, then try again.";
   } else if ([nsErrorDomain isEqualToString:NSURLErrorDomain] &&
              nsErrorCode.integerValue == NSURLErrorNotConnectedToInternet) {
     err = @"You're offline. PandaM will try again when the network is back.";

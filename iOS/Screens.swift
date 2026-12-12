@@ -224,7 +224,7 @@ struct StationsView: View {
           if let s = deleting { model.delete(stationID: s.id) }
         }
       } message: {
-        Text("This removes the station from your Pandora account.")
+        Text("This removes the station from your account.")
       }
       .sheet(isPresented: $showNewStation) { NewStationView() }
     }
@@ -376,11 +376,6 @@ struct HistoryView: View {
             Button { model.rate(historyTrack: track, liked: false) } label: {
               Label("Dislike", systemImage: "hand.thumbsdown")
             }.tint(.red)
-            if track.titleURL != nil {
-              Button { model.openInPandora(track) } label: {
-                Label("Pandora", systemImage: "safari")
-              }
-            }
           }
         }
       }
@@ -424,14 +419,12 @@ struct SettingsView: View {
         Section {
           LabeledContent("Version",
                          value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
-        } footer: {
-          Text("PandaM is unofficial and not affiliated with Pandora.")
         }
       }
       .scrollContentBackground(.hidden)
       .background(PM.background)
       .navigationTitle("Settings")
-      .confirmationDialog("Sign out of Pandora?", isPresented: $confirmSignOut,
+      .confirmationDialog("Sign out?", isPresented: $confirmSignOut,
                           titleVisibility: .visible) {
         Button("Sign Out", role: .destructive) {
           PandaMAppDelegate.shared?.auth?.logout(UIApplication.shared)
