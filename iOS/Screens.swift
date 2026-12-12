@@ -603,7 +603,21 @@ struct NowPlayingView: View {
               .overlay(alignment: .topTrailing) { eqOptionsButton }
               .aspectRatio(1, contentMode: .fit)
           } else {
-            ArtworkView(image: model.artwork, corner: 14)
+            // Tap the artwork to switch to an equalizer animation (Isaac).
+            Menu {
+              Section("Equalizer animations") {
+                ForEach(EQStyle.allCases) { style in
+                  Button(style.label) {
+                    eqStyle = style
+                    eqInsteadOfArtwork = true
+                  }
+                }
+              }
+            } label: {
+              ArtworkView(image: model.artwork, corner: 14)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Shows equalizer animations")
           }
         }
           .frame(maxWidth: 360, maxHeight: 360)
