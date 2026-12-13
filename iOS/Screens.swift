@@ -811,8 +811,8 @@ struct SettingsView: View {
         Section {
           // Stored as the old Subtle animations switch: Lively is on.
           Picker("Animations", selection: $subtleAnimations) {
-            Text("Lively").tag(true)
             Text("Calm").tag(false)
+            Text("Lively").tag(true)
           }
         } footer: {
           Text("Lively: a gentle wave behind the playing station and lively equalizers. Calm: no station wave, and the equalizers move slowly. Tap the artwork to show the large equalizer.")
