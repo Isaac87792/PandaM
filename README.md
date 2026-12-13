@@ -1,7 +1,7 @@
 PandaM
 ======
 
-A small, native [Pandora](https://www.pandora.com/) player for the Mac. It lives in your menu bar, shows a compact player while you work, and opens into a full window when you want your stations and history.
+A small, native [Pandora](https://www.pandora.com/) player for the Mac. It lives in your menu bar, shows a compact player while you work, and opens into a full window when you want your stations and history. There is also an [iPhone app](#iphone-app).
 
 PandaM is an unofficial app. It is not made by, endorsed by or affiliated with Pandora Media, LLC. You need your own Pandora account to use it.
 
@@ -52,6 +52,21 @@ Keyboard shortcuts
 | ⌘E | Switch between the compact player and the expanded window |
 | ⌘, | Settings |
 
+iPhone app
+----------
+
+PandaM also runs on iPhone, built from the same playback and Pandora code as the Mac app.
+
+- **Four tabs.** Stations, Player, History and Settings. Tap a station to start it and jump to the player.
+- **Stations.** Shuffle, search and create stations, rename or delete them by swiping left, and sort by recently played, name or date. The playing station is marked in the list.
+- **Player.** Like, dislike, skip, "tired of song" and the station's mode, with large artwork. Swipe a song in History to like or dislike it.
+- **Equalizer.** Tap the artwork to switch between the artwork and a large equalizer: Bars, Mirrored or Wave, with a Granular option for many thin bars. A small equalizer can run under the song title while the artwork shows. When paused, the equalizer rests flat.
+- **Animations.** Calm (the default) moves the equalizers slowly; Lively makes them livelier and adds a gentle wave behind the playing station.
+- **Background playback.** Music keeps playing with the screen locked, with controls on the Lock Screen and in Control Center.
+- **Settings.** Audio quality, animations, station sort, and sign out. Your password is kept in the iPhone's keychain.
+
+It needs iOS 17 or later. There is no App Store release; you install it from Xcode (see below). With a free Apple developer account the install stops working after 7 days and must be repeated; a paid account lasts a year.
+
 Build from source
 -----------------
 
@@ -63,6 +78,8 @@ You need Xcode on macOS.
     make CONFIGURATION=Release      # Release build in ./build/Release
 
 Or open `PandaM.xcodeproj` in Xcode and run the **PandaM** scheme. The unit tests run with **Product › Test** (⌘U).
+
+For the iPhone app, open `PandaM-iOS.xcodeproj`, choose the **PandaM iOS** scheme, pick your iPhone or a simulator, and run. To install on a phone, set your own team under **Signing & Capabilities** first. The iPhone screens are in `iOS/`.
 
 The interface is SwiftUI (`Sources/UI/`) on top of the original Objective-C playback and Pandora code. `Documentation/` has notes on the audio streamer, station modes and contributing.
 
