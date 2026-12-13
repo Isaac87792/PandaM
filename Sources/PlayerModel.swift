@@ -122,7 +122,11 @@ final class PlayerModel: NSObject, ObservableObject {
   @objc func start() {
     guard !started else { return }
     started = true
+#if os(iOS)
+    SoundStyle.standard.apply()  // iOS has no Sound style setting
+#else
     SoundStyle.current.apply()
+#endif
 
     let names: [NSNotification.Name] = [
       .StationDidPlaySong,

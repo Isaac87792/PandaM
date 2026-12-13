@@ -80,6 +80,8 @@ struct StatusBanner: View {
 
 /// Settings > Subtle animations (on unless turned off).
 let subtleAnimationsKey = "pandam.subtleAnimations"
+/// The live bands span this many dB from empty to full (SPECTRUM_RANGE_DB).
+let eqRangeDB = 36.0
 
 /// A soft wave of the accent color rolling along the bottom of the playing
 /// station's row. It moves only while music plays.
@@ -125,6 +127,8 @@ let eqStyleKey = "pandam.eqStyle"
 /// Retro look for the large equalizer: more, narrower, square bars and a
 /// jagged line with less smoothing. Off by default.
 let eqGranularKey = "pandam.eqGranular"
+/// The small equalizer under the song title, shown with the artwork.
+let smallEQKey = "pandam.smallEQ"
 
 enum EQStyle: String, CaseIterable, Identifiable {
   case bars, mirrored, wave  // Radial dropped
@@ -145,18 +149,28 @@ final class SpectrumFollower {
   private(set) var levels: [Double] = []
   private var average: [Double] = []
 
-  func update(_ target: [Double], granular: Bool = false) -> [Double] {
+  /// Calm: slow, smooth motion for when Subtle animations is off.
+  /// Headroom: taken off after the beat is exaggerated and before the top is
+  /// clamped, so loud peaks drop under the top instead of sitting flat on it.
+  func update(_ target: [Double], granular: Bool = false, calm: Bool = false,
+              headroom: Double = 0) -> [Double] {
     guard levels.count == target.count else {
       levels = target
       average = target
       return levels
     }
     average = zip(average, target).map { a, b in a + (b - a) * 0.06 }
+    // Calm rests lower, so full-sounding music doesn't fill the box, and
+    // lets the beat lift the bars from there.
+    let rest = calm ? 0.4 : 0.75, punch = calm ? 1.8 : 2.4
     let punched = zip(target, average).map { now, avg in
-      min(1, max(0, avg * 0.75 + (now - avg) * 2.4))
+      min(1, max(0, avg * rest + (now - avg) * punch - headroom))
     }
     // Granular: almost no easing, so the bars twitch like an old hi-fi.
-    let rise = granular ? 1.0 : 0.85, fall = granular ? 0.55 : 0.3
+    // Calm: eased at 60 frames a second, about a quarter of a second to rise
+    // and a third to fall, so bars drop between beats.
+    let rise = calm ? 0.15 : granular ? 1.0 : 0.85
+    let fall = calm ? 0.1 : granular ? 0.55 : 0.3
     levels = zip(levels, punched).map { a, b in a + (b - a) * (b > a ? rise : fall) }
     return levels
   }
@@ -173,6 +187,8 @@ struct EqualizerBars: View {
   var style: EQStyle = .bars
   /// Retro look: square bars, straight-segment line, less easing.
   var granular = false
+  /// Slow, smooth motion (Subtle animations off).
+  var calm = false
   /// Live bands for a number of bars; nil when there are none.
   var spectrum: ((Int) -> [Double]?)? = nil
   @State private var follower = SpectrumFollower()
@@ -181,6 +197,7 @@ struct EqualizerBars: View {
     TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !moving)) { context in
       let shown = levels(at: context.date.timeIntervalSinceReferenceDate)
       Canvas { canvas, size in
+        if !moving { return drawIdle(canvas, size) }
         switch style {
         case .bars: drawBars(canvas, size, shown, mirrored: false)
         case .mirrored: drawBars(canvas, size, shown, mirrored: true)
@@ -194,11 +211,16 @@ struct EqualizerBars: View {
 
   private func levels(at t: Double) -> [Double] {
     guard moving else { return Array(repeating: 0.08, count: bars) }
+    // Attenuation keeps loud peaks off the top: -15 dB with Subtle
+    // animations on, -5 dB when calm (Subtle animations off).
+    let cut = (calm ? 5.0 : 15.0) / eqRangeDB
     if let live = spectrum?(bars) {
-      return follower.update(live, granular: granular).map { 0.04 + 0.96 * $0 }
+      return follower.update(live, granular: granular, calm: calm, headroom: cut)
+        .map { 0.04 + 0.96 * $0 }
     }
     // No live analysis: each bar bounces on a few slow sines out of step
-    // with the others; middle bars run a little taller.
+    // with the others; middle bars run a little taller. Calm runs at half speed.
+    let t = calm ? t / 2 : t
     return (0..<bars).map { i in
       let n = Double(i)
       let wobble = 0.45 * sin(t * (2.1 + n.truncatingRemainder(dividingBy: 5) * 0.37) + n * 1.7)
@@ -228,34 +250,71 @@ struct EqualizerBars: View {
     }
   }
 
-  /// A smooth line through the levels, filled below.
+  /// Nothing playing: a dot at the foot of each bar, a dotted line through
+  /// the middle for mirrored, a flat line through the middle for the wave.
+  private func drawIdle(_ canvas: GraphicsContext, _ size: CGSize) {
+    if style == .wave {
+      var line = Path()
+      line.move(to: CGPoint(x: 0, y: size.height / 2))
+      line.addLine(to: CGPoint(x: size.width, y: size.height / 2))
+      canvas.stroke(line, with: .color(PM.accent),
+                    style: StrokeStyle(lineWidth: granular ? 2 : 3,
+                                       lineCap: granular ? .square : .round))
+      return
+    }
+    let width = (size.width - spacing * CGFloat(bars - 1)) / CGFloat(bars)
+    let dot = min(width, 6)
+    for i in 0..<bars {
+      let centreX = CGFloat(i) * (width + spacing) + width / 2
+      let centreY = style == .mirrored ? size.height / 2 : size.height - dot / 2
+      let rect = CGRect(x: centreX - dot / 2, y: centreY - dot / 2, width: dot, height: dot)
+      canvas.fill(granular ? Path(rect) : Path(ellipseIn: rect), with: .color(PM.accent))
+    }
+  }
+
+  /// A smooth line through the levels, mirrored about the middle like the
+  /// mirrored bars, filled between the two lines.
   private func drawWave(_ canvas: GraphicsContext, _ size: CGSize, _ levels: [Double]) {
     let step = size.width / CGFloat(max(1, levels.count - 1))
-    let points = levels.enumerated().map {
-      CGPoint(x: CGFloat($0.offset) * step, y: size.height * (1 - $0.element * 0.9))
-    }
+    let mid = size.height / 2
+    let half = levels.map { max(1.5, size.height * $0 * 0.9 / 2) }
+    let top = half.enumerated().map { CGPoint(x: CGFloat($0.offset) * step, y: mid - $0.element) }
+    let bottom = half.enumerated().map { CGPoint(x: CGFloat($0.offset) * step, y: mid + $0.element) }
+    let upper = trace(top), lower = trace(bottom)
+    var area = upper
+    trace(Array(bottom.reversed()), onto: &area)
+    area.closeSubpath()
+    canvas.fill(area, with: .linearGradient(
+      Gradient(colors: [PM.accent.opacity(0.1), PM.accent.opacity(0.45), PM.accent.opacity(0.1)]),
+      startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+    let style = granular
+      ? StrokeStyle(lineWidth: 2, lineCap: .square, lineJoin: .miter)
+      : StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round)
+    canvas.stroke(upper, with: .color(PM.accent), style: style)
+    canvas.stroke(lower, with: .color(PM.accent), style: style)
+  }
+
+  /// A line through the points: straight segments when granular (a jagged,
+  /// retro trace), otherwise smooth curves.
+  private func trace(_ points: [CGPoint]) -> Path {
     var line = Path()
     line.move(to: points[0])
+    trace(points, onto: &line)
+    return line
+  }
+
+  /// Continues a path through the points, starting with a line to the first.
+  private func trace(_ points: [CGPoint], onto line: inout Path) {
+    line.addLine(to: points[0])
     for i in 1..<points.count {
       let a = points[i - 1], b = points[i]
       if granular {
-        line.addLine(to: b)  // straight segments: a jagged, retro trace
+        line.addLine(to: b)
       } else {
         line.addQuadCurve(to: CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2), control: a)
       }
     }
     line.addLine(to: points[points.count - 1])
-    var area = line
-    area.addLine(to: CGPoint(x: size.width, y: size.height))
-    area.addLine(to: CGPoint(x: 0, y: size.height))
-    area.closeSubpath()
-    canvas.fill(area, with: .linearGradient(
-      Gradient(colors: [PM.accent.opacity(0.35), PM.accent.opacity(0)]),
-      startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
-    canvas.stroke(line, with: .color(PM.accent),
-                  style: granular
-                    ? StrokeStyle(lineWidth: 2, lineCap: .square, lineJoin: .miter)
-                    : StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
   }
 }
 
@@ -343,7 +402,7 @@ struct SignInView: View {
 
 struct StationsView: View {
   @EnvironmentObject private var model: PlayerModel
-  @AppStorage(subtleAnimationsKey) private var subtleAnimations = true
+  @AppStorage(subtleAnimationsKey) private var subtleAnimations = false
   /// Switches to the Player tab, so the tab bar shows where you are.
   let showPlayer: () -> Void
   @State private var renaming: PlayerModel.StationInfo?
@@ -490,8 +549,10 @@ struct NowPlayingCard: View, Equatable {
   /// Read live by the equalizer; always the model's, so not compared.
   let spectrum: (Int) -> [Double]?
   @AppStorage(eqInsteadOfArtworkKey) private var eqInsteadOfArtwork = false
-  @AppStorage(eqStyleKey) private var eqStyle: EQStyle = .bars
-  @AppStorage(eqGranularKey) private var eqGranular = false
+  @AppStorage(eqStyleKey) private var eqStyle: EQStyle = .mirrored
+  @AppStorage(eqGranularKey) private var eqGranular = true
+  @AppStorage(subtleAnimationsKey) private var subtleAnimations = false
+  @AppStorage(smallEQKey) private var smallEQ = true
 
   static func == (a: Self, b: Self) -> Bool {
     a.isPlaying == b.isPlaying && a.artwork === b.artwork
@@ -509,6 +570,10 @@ struct NowPlayingCard: View, Equatable {
     .pickerStyle(.inline)
     Divider()
     Toggle("Granular EQ", isOn: $eqGranular)
+    // The small equalizer only shows beside the artwork.
+    if !eqInsteadOfArtwork {
+      Toggle("Small EQ", isOn: $smallEQ)
+    }
     Divider()
     if eqInsteadOfArtwork {
       Button {
@@ -537,9 +602,10 @@ struct NowPlayingCard: View, Equatable {
             .fill(PM.card)
             .overlay {
               EqualizerBars(moving: isPlaying,
-                            bars: eqGranular ? 40 : 16,
-                            spacing: eqGranular ? 2.5 : 6,
+                            bars: eqGranular ? 80 : 16,
+                            spacing: eqGranular ? 1 : 6,
                             style: eqStyle, granular: eqGranular,
+                            calm: !subtleAnimations,
                             spectrum: spectrum)
                 .padding(22)
             }
@@ -567,10 +633,11 @@ struct NowPlayingCard: View, Equatable {
 
 struct NowPlayingView: View {
   @EnvironmentObject private var model: PlayerModel
-  @AppStorage(subtleAnimationsKey) private var subtleAnimations = true
+  @AppStorage(smallEQKey) private var smallEQ = true
+  @AppStorage(subtleAnimationsKey) private var subtleAnimations = false
   @AppStorage(eqInsteadOfArtworkKey) private var eqInsteadOfArtwork = false
-  @AppStorage(eqStyleKey) private var eqStyle: EQStyle = .bars
-  @AppStorage(eqGranularKey) private var eqGranular = false
+  @AppStorage(eqStyleKey) private var eqStyle: EQStyle = .mirrored
+  @AppStorage(eqGranularKey) private var eqGranular = true
 
   var body: some View {
     // Everything fits on one screen: the artwork gives up space first, so
@@ -603,11 +670,12 @@ struct NowPlayingView: View {
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
 
-        if subtleAnimations && !eqInsteadOfArtwork && model.track != nil {
+        if smallEQ && !eqInsteadOfArtwork && model.track != nil {
           EqualizerBars(moving: model.isPlaying,
-                        bars: eqGranular ? 48 : 28,
-                        spacing: eqGranular ? 1.5 : 3,
+                        bars: eqGranular ? 96 : 28,
+                        spacing: eqGranular ? 0.75 : 3,
                         style: eqStyle, granular: eqGranular,
+                        calm: !subtleAnimations,
                         spectrum: model.spectrum(bands:))
             .frame(height: 32)
         }
@@ -719,9 +787,8 @@ struct HistoryView: View {
 
 struct SettingsView: View {
   @EnvironmentObject private var model: PlayerModel
-  @AppStorage(subtleAnimationsKey) private var subtleAnimations = true
+  @AppStorage(subtleAnimationsKey) private var subtleAnimations = false
   @AppStorage("audioQuality") private var quality = 1
-  @AppStorage(SoundStyle.key) private var soundStyle: SoundStyle = .standard
   @State private var confirmSignOut = false
 
   var body: some View {
@@ -738,17 +805,17 @@ struct SettingsView: View {
             Text("Medium").tag(1)
             Text("Low").tag(2)
           }
-          Picker("Sound style", selection: $soundStyle) {
-            ForEach(SoundStyle.allCases) { Text($0.label).tag($0) }
-          }
-          .onChange(of: soundStyle) { _, style in style.apply() }
         } footer: {
-          Text("Audio quality applies from the next song. Sound style changes what you hear right away.")
+          Text("Audio quality applies from the next song.")
         }
         Section {
-          Toggle("Subtle animations", isOn: $subtleAnimations)
+          // Stored as the old Subtle animations switch: Lively is on.
+          Picker("Animations", selection: $subtleAnimations) {
+            Text("Lively").tag(true)
+            Text("Calm").tag(false)
+          }
         } footer: {
-          Text("Subtle animations: a gentle wave behind the playing station and an equalizer on the player page that follows the music. Tap the artwork to show a larger equalizer.")
+          Text("Lively: a gentle wave behind the playing station and lively equalizers. Calm: no station wave, and the equalizers move slowly. Tap the artwork to show the large equalizer.")
         }
         Section("Stations") {
           Picker("Sort", selection: Binding(

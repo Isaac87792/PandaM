@@ -22,7 +22,7 @@
 /// How many decibels below the loudest recent band count as silence.
 #define SPECTRUM_RANGE_DB 36.0  // narrower = more contrast between beats
 /// Most bands followed one by one; more than this share the loudest band's gain.
-#define SPECTRUM_MAX_BANDS 64
+#define SPECTRUM_MAX_BANDS 128
 /// How far a band's own gain may lift it above the loudest band's: quiet
 /// treble bands still move, while near-silent ones stay down.
 #define SPECTRUM_BAND_LIFT_DB 24.0
