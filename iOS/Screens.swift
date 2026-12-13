@@ -344,15 +344,15 @@ struct SignInView: View {
 struct StationsView: View {
   @EnvironmentObject private var model: PlayerModel
   @AppStorage(subtleAnimationsKey) private var subtleAnimations = true
-  /// Owned by RootView so the Stations tab button can return to the list.
-  @Binding var path: [StationsPage]
+  /// Switches to the Player tab, so the tab bar shows where you are.
+  let showPlayer: () -> Void
   @State private var renaming: PlayerModel.StationInfo?
   @State private var newName = ""
   @State private var deleting: PlayerModel.StationInfo?
   @State private var showNewStation = false
 
   var body: some View {
-    NavigationStack(path: $path) {
+    NavigationStack {
       List {
         Section { StatusBanner() }
           .listRowBackground(Color.clear)
@@ -361,7 +361,7 @@ struct StationsView: View {
         ForEach(model.stations) { station in
           Button {
             model.play(stationID: station.id)
-            path = [.playing]
+            showPlayer()
           } label: {
             HStack(spacing: 12) {
               // Pandora names the shuffle station "🔀 Shuffle"; the name drops
@@ -403,11 +403,6 @@ struct StationsView: View {
       .background(PM.background)
       .navigationTitle("Stations")
       .refreshable { PandaMAppDelegate.shared?.stations?.refreshList(nil) }
-      .navigationDestination(for: StationsPage.self) { _ in
-        NowPlayingView()
-          .navigationTitle(model.stations.first { $0.id == model.currentStationID }?.name ?? "")
-          .navigationBarTitleDisplayMode(.inline)
-      }
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           Menu {

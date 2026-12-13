@@ -43,8 +43,6 @@ enum PM {
 struct RootView: View {
   @EnvironmentObject private var model: PlayerModel
   @State private var tab: Tab = .stations
-  /// The Stations tab's pages; holds `.playing` while the playing page shows.
-  @State private var stationsPath: [StationsPage] = []
 
   enum Tab { case stations, player, history, settings }
 
@@ -64,18 +62,10 @@ struct RootView: View {
   }
 
   private var mainTabs: some View {
-    // Tapping Stations at the bottom always returns to the station list,
-    // even when the Stations tab is already selected.
-    let selection = Binding<Tab>(
-      get: { tab },
-      set: { newTab in
-        // Coming back from another tab shows the list; tapping Stations while
-        // it is open is handled by the tab bar itself (pops to the list).
-        if newTab == .stations && tab != .stations { stationsPath.removeAll() }
-        tab = newTab
-      })
-    return TabView(selection: selection) {
-      StationsView(path: $stationsPath)
+    // Tapping a station plays it and moves to the Player tab, so the tab bar
+    // always shows the page on screen.
+    TabView(selection: $tab) {
+      StationsView(showPlayer: { tab = .player })
         .stopsAboveTabBar()
         .tabItem { Label("Stations", systemImage: "radio") }
         .tag(Tab.stations)
@@ -99,4 +89,3 @@ struct RootView: View {
   }
 }
 
-enum StationsPage: Hashable { case playing }
