@@ -1339,10 +1339,45 @@ ioFlags:(UInt32 *)ioFlags {
         err = AudioFileStreamGetProperty(inAudioFileStream,
                                          kAudioFileStreamProperty_DataFormat, &asbdSize, &asbd);
         CHECK_ERR(err, AS_FILE_STREAM_GET_PROPERTY_FAILED);
+        [self useFullAACFormat:inAudioFileStream];
       }
       LOG(@"have data format");
       break;
     }
+  }
+}
+
+// Pandora's AAC+ streams carry their treble in an SBR layer that the base
+// format leaves out: decoded as plain AAC they play at half rate, with
+// nothing above about 11 kHz. Prefer the stream's
+// HE-AAC entry; an ADTS stream signals SBR only implicitly, so a half-rate
+// AAC stream is decoded as HE-AAC, which still plays plain AAC correctly.
+- (void)useFullAACFormat:(AudioFileStreamID)stream {
+  UInt32 listSize = 0;
+  Boolean writable = false;
+  if (AudioFileStreamGetPropertyInfo(stream, kAudioFileStreamProperty_FormatList,
+                                     &listSize, &writable) == noErr &&
+      listSize >= sizeof(AudioFormatListItem)) {
+    UInt32 count = listSize / sizeof(AudioFormatListItem);
+    AudioFormatListItem *items = malloc(listSize);
+    if (items && AudioFileStreamGetProperty(stream, kAudioFileStreamProperty_FormatList,
+                                            &listSize, items) == noErr) {
+      for (UInt32 i = 0; i < count; i++) {
+        AudioFormatID format = items[i].mASBD.mFormatID;
+        if (format == kAudioFormatMPEG4AAC_HE || format == kAudioFormatMPEG4AAC_HE_V2) {
+          asbd = items[i].mASBD;
+          free(items);
+          return;
+        }
+      }
+    }
+    free(items);
+  }
+  if (asbd.mFormatID == kAudioFormatMPEG4AAC && asbd.mSampleRate > 0 &&
+      asbd.mSampleRate <= 24000) {
+    asbd.mFormatID = kAudioFormatMPEG4AAC_HE;
+    asbd.mSampleRate *= 2;
+    asbd.mFramesPerPacket = 2048;
   }
 }
 

@@ -531,7 +531,7 @@ final class PlayerModel: NSObject, ObservableObject {
 /// they change what you hear, on the Mac and iPhone alike. Gains are in dB
 /// for 32, 64, 125, 250, 500 Hz and 1, 2, 4, 8, 16 kHz.
 enum SoundStyle: String, CaseIterable, Identifiable {
-  /// Default plays the music as it was mixed (Isaac: "Default", not "Off").
+  /// Default plays the music as it was mixed ("Default", not "Off").
   case standard = "default"
   case vocals, rock, pop, jazz, classical, bassBoost, trebleBoost, lateNight
 

@@ -123,11 +123,11 @@ let eqInsteadOfArtworkKey = "pandam.eqInsteadOfArtwork"
 /// Settings > EQ style, for the large equalizer shown instead of artwork.
 let eqStyleKey = "pandam.eqStyle"
 /// Retro look for the large equalizer: more, narrower, square bars and a
-/// jagged line with less smoothing (Isaac). Off by default.
+/// jagged line with less smoothing. Off by default.
 let eqGranularKey = "pandam.eqGranular"
 
 enum EQStyle: String, CaseIterable, Identifiable {
-  case bars, mirrored, wave  // Radial dropped (Isaac)
+  case bars, mirrored, wave  // Radial dropped
   var id: String { rawValue }
   var label: String {
     switch self {
@@ -486,18 +486,23 @@ struct NewStationView: View {
   }
 }
 
-// MARK: - Now playing
-
-struct NowPlayingView: View {
-  @EnvironmentObject private var model: PlayerModel
-  @AppStorage(subtleAnimationsKey) private var subtleAnimations = true
+/// The artwork, or the large equalizer in its place, with the equalizer menu
+/// behind a tap on the card itself (no corner button). Equatable so the
+/// progress timer's redraws leave an open menu alone.
+struct NowPlayingCard: View, Equatable {
+  let isPlaying: Bool
+  let artwork: UIImage?
+  /// Read live by the equalizer; always the model's, so not compared.
+  let spectrum: (Int) -> [Double]?
   @AppStorage(eqInsteadOfArtworkKey) private var eqInsteadOfArtwork = false
   @AppStorage(eqStyleKey) private var eqStyle: EQStyle = .bars
   @AppStorage(eqGranularKey) private var eqGranular = false
 
-  /// What a tap on the large equalizer offers: its styles, or the artwork
-  /// back (Isaac: tap the EQ itself, no corner button).
-  /// One menu for both taps (Isaac): the style and Granular EQ apply to
+  static func == (a: Self, b: Self) -> Bool {
+    a.isPlaying == b.isPlaying && a.artwork === b.artwork
+  }
+
+  /// One menu for both taps: the style and Granular EQ apply to
   /// whichever equalizer is showing, small or large; the last item swaps
   /// between the artwork and the large equalizer.
   @ViewBuilder private var eqMenuItems: some View {
@@ -526,46 +531,64 @@ struct NowPlayingView: View {
   }
 
   var body: some View {
+    Group {
+      if eqInsteadOfArtwork {
+        // A large equalizer on a card the size of the artwork; tap it
+        // for its options.
+        Menu {
+          eqMenuItems
+        } label: {
+          RoundedRectangle(cornerRadius: 14)
+            .fill(PM.card)
+            .overlay {
+              EqualizerBars(moving: isPlaying,
+                            bars: eqGranular ? 40 : 16,
+                            spacing: eqGranular ? 2.5 : 6,
+                            style: eqStyle, granular: eqGranular,
+                            spectrum: spectrum)
+                .padding(22)
+            }
+            .aspectRatio(1, contentMode: .fit)
+            .contentShape(RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Equalizer")
+        .accessibilityHint("Shows equalizer options")
+      } else {
+        // Tap the artwork for the equalizer menu.
+        Menu {
+          eqMenuItems
+        } label: {
+          ArtworkView(image: artwork, corner: 14)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Shows equalizer animations")
+      }
+    }
+  }
+}
+
+// MARK: - Now playing
+
+struct NowPlayingView: View {
+  @EnvironmentObject private var model: PlayerModel
+  @AppStorage(subtleAnimationsKey) private var subtleAnimations = true
+  @AppStorage(eqInsteadOfArtworkKey) private var eqInsteadOfArtwork = false
+  @AppStorage(eqStyleKey) private var eqStyle: EQStyle = .bars
+  @AppStorage(eqGranularKey) private var eqGranular = false
+
+  var body: some View {
     // Everything fits on one screen: the artwork gives up space first, so
     // long titles never push the controls under the tab bar.
     VStack(spacing: 18) {
-        Group {
-          if eqInsteadOfArtwork {
-            // A large equalizer on a card the size of the artwork; tap it
-            // for its options.
-            Menu {
-              eqMenuItems
-            } label: {
-              RoundedRectangle(cornerRadius: 14)
-                .fill(PM.card)
-                .overlay {
-                  EqualizerBars(moving: model.isPlaying,
-                                bars: eqGranular ? 40 : 16,
-                                spacing: eqGranular ? 2.5 : 6,
-                                style: eqStyle, granular: eqGranular,
-                                spectrum: model.spectrum(bands:))
-                    .padding(22)
-                }
-                .aspectRatio(1, contentMode: .fit)
-                .contentShape(RoundedRectangle(cornerRadius: 14))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Equalizer")
-            .accessibilityHint("Shows equalizer options")
-          } else {
-            // Tap the artwork for the equalizer menu (Isaac).
-            Menu {
-              eqMenuItems
-            } label: {
-              ArtworkView(image: model.artwork, corner: 14)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Shows equalizer animations")
-          }
-        }
+        // Its own equatable view: the progress timer redraws this screen
+        // twice a second, and an open menu rebuilt each time pulses.
+        NowPlayingCard(isPlaying: model.isPlaying, artwork: model.artwork,
+                       spectrum: model.spectrum(bands:))
+          .equatable()
           .frame(maxWidth: 360, maxHeight: 360)
           .shadow(radius: 20)
-          // Pulled up under the station name (Isaac: gap 70% smaller).
+          // Pulled up under the station name (gap 70% smaller).
           .padding(.top, -8)
           .layoutPriority(-1)
 
@@ -612,7 +635,7 @@ struct NowPlayingView: View {
           control(model.isPlaying ? "pause.circle.fill" : "play.circle.fill", size: 64) {
             model.playPause()
           }
-          .tint(PM.accent)  // Play/Pause stays blue (Isaac)
+          .tint(PM.accent)  // Play/Pause stays blue
           control("forward.fill") { model.next() }
           control("hand.thumbsup\(model.track?.rating == .liked ? ".fill" : "")") {
             model.like()

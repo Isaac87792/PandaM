@@ -16,9 +16,16 @@
 #define SPECTRUM_RING (SPECTRUM_N * 2)
 /// Bands are spread between these frequencies.
 #define SPECTRUM_LOW_HZ 40.0
-#define SPECTRUM_HIGH_HZ 16000.0
+// 12 kHz, not 16: streamed audio holds almost nothing above that, so the
+// top bars never moved.
+#define SPECTRUM_HIGH_HZ 12000.0
 /// How many decibels below the loudest recent band count as silence.
 #define SPECTRUM_RANGE_DB 36.0  // narrower = more contrast between beats
+/// Most bands followed one by one; more than this share the loudest band's gain.
+#define SPECTRUM_MAX_BANDS 64
+/// How far a band's own gain may lift it above the loudest band's: quiet
+/// treble bands still move, while near-silent ones stay down.
+#define SPECTRUM_BAND_LIFT_DB 24.0
 
 /// Sound-style bands, as on a hi-fi graphic equalizer.
 static const double kStyleHz[AS_STYLE_BANDS] = {
@@ -63,6 +70,8 @@ typedef struct {
   FFTSetup _fft;
   float _window[SPECTRUM_N];
   float _reference;  // loudest recent band, in dB (automatic gain)
+  float _bandReference[SPECTRUM_MAX_BANDS];  // each band's own recent peak, in dB
+  NSUInteger _bandReferenceCount;  // band count those peaks were taken at
 }
 
 + (void)setStyleGains:(const float *)gainsDB lateNight:(BOOL)lateNight {
@@ -326,7 +335,11 @@ static Biquad makeBand(int band, double gainDB, double rate) {
 
   double rate = _format.mSampleRate > 0 ? _format.mSampleRate : 44100;
   double binHz = rate / SPECTRUM_N;
-  double ratio = SPECTRUM_HIGH_HZ / SPECTRUM_LOW_HZ;
+  // Stop short of what the stream can hold: a half-rate stream (AAC+ decoded
+  // without its treble layer) has nothing above about 10 kHz, so its last
+  // bar never moved.
+  double high = MIN(SPECTRUM_HIGH_HZ, rate * 0.42);
+  double ratio = high / SPECTRUM_LOW_HZ;
 
   float levelDB[count];
   float loudest = -200;
@@ -346,8 +359,19 @@ static Biquad makeBand(int band, double gainDB, double rate) {
 
   // Automatic gain: follow the loudest band up at once, let it fall slowly.
   _reference = MAX(loudest, _reference - 0.3f);
-  float floorDB = _reference - SPECTRUM_RANGE_DB;
+  // Each band also follows its own peak, so quiet treble bands are judged
+  // against themselves, lifted at most SPECTRUM_BAND_LIFT_DB.
+  if (count != _bandReferenceCount) {
+    for (NSUInteger b = 0; b < SPECTRUM_MAX_BANDS; b++) _bandReference[b] = -200;
+    _bandReferenceCount = count;
+  }
   for (NSUInteger b = 0; b < count; b++) {
+    float reference = _reference;
+    if (b < SPECTRUM_MAX_BANDS) {
+      _bandReference[b] = MAX(levelDB[b], _bandReference[b] - 0.3f);
+      reference = MAX(_bandReference[b], _reference - (float)SPECTRUM_BAND_LIFT_DB);
+    }
+    float floorDB = reference - SPECTRUM_RANGE_DB;
     bands[b] = fminf(1, fmaxf(0, (levelDB[b] - floorDB) / SPECTRUM_RANGE_DB));
   }
   return YES;
